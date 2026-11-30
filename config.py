@@ -18,6 +18,7 @@ DEFAULTS = {
     "consent_template": "",   # empty = the built-in form in templates/
     "appearance": "System",   # System | Light | Dark
     "text_size": "Large",     # Normal | Large | Extra large (client_intake.TEXT_SIZES)
+    "scroll_speed": "Fast",   # Normal | Fast | Very fast (client_intake.SCROLL_SPEEDS): the mouse wheel / touchpad
     "mvr_to": "",             # branch manager, e.g. name@brokerage.ca
     "mvr_cc": "",             # separate several with ;
     "email_app": "New Outlook",  # New Outlook | Classic Outlook

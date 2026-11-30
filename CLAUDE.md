@@ -139,6 +139,7 @@ decision changes (edit the section, don't append contradictions).
 - The main window must stay fast: the client list caches document counts by folder mtime and only
   repaints rows that changed. Avoid reading files per row on every refresh.
 - Tk tag fonts in text boxes use **negative sizes (pixels)** to match CTk fonts.
+- **Scrolling (owner: "scrolling is too slow for all screens")**: customtkinter scrolls a `CTkScrollableFrame` by wheel-delta / 6 px on Windows (20 px per notch, 2 px for a touchpad flick). `client_intake._fast_wheel` replaces its `_mouse_wheel_all` (patched at import, before any frame exists) with `delta * SCROLL["factor"]` px; Settings > How the app looks > **Scroll speed** = Normal 0.17 / **Fast 0.6 (default, 72 px a notch)** / Very fast 1.1, applied at once on Save (`scroll_speed`). Text boxes use Tk's own wheel handling.
 - Main screen is two columns (list | client). Document rows show only the buttons that fit their state.
 - Panels with their own scrolling (the client page's `CTkScrollableFrame`) flush Tk's pending layout on every
   change (`CTkScrollbar._draw` calls `update_idletasks`), so fewer / cheaper widget changes matter more than anything.

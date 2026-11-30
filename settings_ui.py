@@ -64,6 +64,7 @@ class SettingsDialog(Panel):
         self.tpl_var = tk.StringVar(value=app.cfg["consent_template"])
         self.mode_var = tk.StringVar(value=app.cfg["appearance"])
         self.size_var = tk.StringVar(value=app.cfg.get("text_size") or "Large")
+        self.scroll_var = tk.StringVar(value=app.cfg.get("scroll_speed") or "Fast")
         self.to_var = tk.StringVar(value=app.cfg["mvr_to"])
         self.cc_var = tk.StringVar(value=app.cfg["mvr_cc"])
         self.mail_var = tk.StringVar(value=app.cfg.get("email_app", "New Outlook"))
@@ -122,6 +123,9 @@ class SettingsDialog(Panel):
                                                   font=ui.font(13), height=34).grid(row=0, column=0, sticky="w"))
         _setting(c, ui, 1, "Text size", "Make everything bigger if the text is hard to read.",
                  lambda f: ui_kit.Segmented(f, values=list(ui.TEXT_SIZES), variable=self.size_var,
+                                                  font=ui.font(13), height=34).grid(row=0, column=0, sticky="w"))
+        _setting(c, ui, 2, "Scroll speed", "How far the mouse wheel or touchpad moves a long page.",
+                 lambda f: ui_kit.Segmented(f, values=list(ui.SCROLL_SPEEDS), variable=self.scroll_var,
                                                   font=ui.font(13), height=34).grid(row=0, column=0, sticky="w"))
 
         # ---- advanced
@@ -196,6 +200,7 @@ class SettingsDialog(Panel):
                       consent_template=self.tpl_var.get().strip(),
                       appearance=self.mode_var.get(),
                       text_size=self.size_var.get(),
+                      scroll_speed=self.scroll_var.get(),
                       mvr_to=self.to_var.get().strip(),
                       mvr_cc=self.cc_var.get().strip(),
                       email_app=self.mail_var.get(),
@@ -203,6 +208,7 @@ class SettingsDialog(Panel):
                       client_types=", ".join(ui.parse_types(self.types_var.get())) or config.DEFAULTS["client_types"])
         ctk.set_appearance_mode(app.cfg["appearance"])
         ctk.set_widget_scaling(ui.TEXT_SIZES.get(app.cfg["text_size"], 1.15))
+        ui.SCROLL["factor"] = ui.SCROLL_SPEEDS.get(app.cfg.get("scroll_speed"), ui.SCROLL_SPEEDS["Fast"])   # at once
         app.on_settings_changed()
         app.reload_types()
         app.refresh_setup_bar()

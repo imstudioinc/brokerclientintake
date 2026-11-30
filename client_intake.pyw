@@ -81,6 +81,32 @@ if _THEME.exists():
 # Text size setting -> widget scaling (every screen grows evenly)
 TEXT_SIZES = {"Normal": 1.0, "Large": 1.15, "Extra large": 1.3}
 
+# Scroll speed setting. customtkinter scrolls a CTkScrollableFrame by wheel-delta / 6 pixels on Windows (20 px for one
+# notch, a few px for a touchpad): far too slow for the long client page. Pixels per unit of wheel delta (a notch is 120).
+SCROLL_SPEEDS = {"Normal": 0.17, "Fast": 0.6, "Very fast": 1.1}
+SCROLL = {"factor": SCROLL_SPEEDS["Fast"]}
+
+
+def _fast_wheel(self, event):
+    """CTkScrollableFrame's mouse-wheel handler, with the speed from Settings (Windows; elsewhere the original)."""
+    if not sys.platform.startswith("win") or not hasattr(self, "_check_if_valid_scroll"):
+        return _original_wheel(self, event)
+    if not self._check_if_valid_scroll(event.widget):
+        return None
+    step = -int(event.delta * SCROLL["factor"])
+    if step == 0:
+        step = -1 if event.delta > 0 else 1
+    if self._shift_pressed:
+        if self._parent_canvas.xview() != (0.0, 1.0):
+            self._parent_canvas.xview("scroll", step, "units")
+    elif self._parent_canvas.yview() != (0.0, 1.0):
+        self._parent_canvas.yview("scroll", step, "units")
+    return None
+
+
+_original_wheel = ctk.CTkScrollableFrame._mouse_wheel_all
+ctk.CTkScrollableFrame._mouse_wheel_all = _fast_wheel
+
 FONT = "Segoe UI"
 SP = 8  # spacing unit
 
@@ -1486,6 +1512,7 @@ class App(ctk.CTk):
     def __init__(self):
         super().__init__()
         self.cfg = config.load()
+        SCROLL["factor"] = SCROLL_SPEEDS.get(self.cfg.get("scroll_speed") or "Fast", SCROLL_SPEEDS["Fast"])
         _pick_font(self)                  # Windows 11's own UI font when this PC has it
         ctk.set_appearance_mode(self.cfg["appearance"])
         ctk.set_widget_scaling(TEXT_SIZES.get(self.cfg.get("text_size") or "Large", 1.15))
