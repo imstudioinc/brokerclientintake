@@ -268,3 +268,70 @@ def fits(file, kind, bundle=False):
     if kind == "commercial":
         return lines == {"commercial"}
     return lines == {kind} or (bundle and "auto" in lines and lines <= {"auto", kind})
+
+
+# ---------- coverage change forms (the picker on "Coverage change" emails) ----------
+# (code, short name, plain-English line for the client, what the client must do: "" | "sign" | "docs: ...")
+# Wording is general on purpose: the limits, deductibles and exact protection are the insurer's form and the policy.
+ENDORSEMENTS = [
+    ("OPCF 16", "Parking / storage - vehicle not driven",
+     "Your vehicle will not be driven. Coverage for driving is suspended and the vehicle is only protected while it is "
+     "parked, as the form describes. Please do not drive it until we put full coverage back (OPCF 17). If the vehicle is "
+     "financed or leased, the lender may need to agree.", ""),
+    ("OPCF 17", "Put full coverage back (after OPCF 16)",
+     "Your full coverage starts again from the date shown. Please do not drive the vehicle before that date.", ""),
+    ("OPCF 20", "Rental car while yours is repaired",
+     "If your vehicle is being repaired after a covered claim, this helps pay for a rental car or other transportation, "
+     "up to the limit on your policy.", ""),
+    ("OPCF 23A", "Lienholder / leasing company named",
+     "Your lender or leasing company is named on your policy to protect their interest in the vehicle. Any covered "
+     "vehicle claim is paid to them as well.", ""),
+    ("OPCF 5", "Leased or rented vehicle",
+     "Your policy allows the vehicle to be leased or rented long term, with the leasing company named on it.", ""),
+    ("OPCF 27", "Rental cars (damage to a rented car)",
+     "Covers your responsibility for damage to a car you rent, up to the limit on the form. A deductible applies. "
+     "Check the rental company's rules before you decide whether to buy their extra insurance.", ""),
+    ("OPCF 43", "Replacement cost (newer vehicle)",
+     "Removes the depreciation deduction if your vehicle is a total loss or is damaged in a covered claim, for the "
+     "period shown on your policy.", ""),
+    ("OPCF 44R", "Family protection",
+     "If you are injured by an at-fault driver who has too little insurance, this tops up your claim to the liability "
+     "limit of your own policy.", ""),
+    ("OPCF 28A", "Excluded driver",
+     "The person named on the form is excluded from your policy: if they drive your vehicle, there is NO coverage for "
+     "that claim. The form must be signed by you and by the excluded person.", "sign"),
+    ("OPCF 49", "Opt out of direct compensation (DCPD)",
+     "You give up the right to claim for damage to your vehicle from your own insurer, and you cannot sue the at-fault "
+     "driver for it. If the vehicle is financed or leased, the lender must agree in writing.", "sign"),
+    ("OPCF 13C", "Comprehensive without glass",
+     "Your comprehensive coverage no longer includes glass (windshield and other glass). Glass repairs would be paid by you.",
+     "sign"),
+    ("OPCF 40", "Fire and theft deductible",
+     "A deductible applies to fire and theft claims, as stated on the form.", "sign"),
+    ("OPCF 38", "Extra electronics (sound / video / navigation)",
+     "Increases the limit for electronic equipment that was not installed by the manufacturer. The equipment is listed "
+     "and must be inspected.", "docs: the equipment list with serial numbers, bills of sale and the signed form"),
+    ("OPCF 19A", "Agreed value (classic / antique)",
+     "The value of your vehicle is agreed in advance from an appraisal, so a total loss is paid at that amount.",
+     "docs: the appraisal and recent photos, and the signed form"),
+]
+
+
+def endorsement_html(codes, other=""):
+    """The email block for the chosen forms: a bullet each, then what the client has to sign or send. "" when none."""
+    chosen = [e for e in ENDORSEMENTS if e[0] in codes]
+    items = [f"<li><b>{html.escape(code)} - {html.escape(name)}</b>: {html.escape(text)}</li>"
+             for code, name, text, _ in chosen]
+    if other.strip():
+        items.append(f"<li>{html.escape(other.strip())}</li>")
+    if not items:
+        return ""
+    out = "<ul>" + "".join(items) + "</ul>"
+    sign = [c for c, _, _, a in chosen if a == "sign"]
+    docs = [(c, a[5:].strip()) for c, _, _, a in chosen if a.startswith("docs:")]
+    if sign:
+        out += (f"<p><b>Please sign and return</b> the attached form{'s' if len(sign) > 1 else ''} "
+                f"({html.escape(', '.join(sign))}) before the change can take effect.</p>")
+    for code, what in docs:
+        out += f"<p><b>For {html.escape(code)}</b> please send us: {html.escape(what)}.</p>"
+    return out

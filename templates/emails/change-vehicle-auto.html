@@ -1,0 +1,14 @@
+<!--
+name: Auto vehicle change confirmation (added / replaced / removed)
+group: 7. Policy changes
+order: 80
+subject: Your Auto Insurance Policy #{auto_policy_number} - Vehicle Change Confirmation | {CLIENT_NAME}
+fields: auto_policy_number = Auto policy number; insurer = Insurance company; change_effective_date = Change effective date (e.g. October 22, 2026); change_details = What changed (e.g. 2024 Honda Civic added, 2015 Toyota Corolla removed); premium_change = Premium after the change (e.g. $172.10 / month)
+attach: Amended policy documents and the new pink card
+-->
+<p>Hi {first_name},</p><p>As requested, we have updated the vehicles on your auto policy with <b>{insurer}</b>, effective <b>{change_effective_date}</b>:</p>
+<ul><li>{change_details}</li></ul>
+<p>Your premium after the change: <b>{premium_change}</b>.</p>
+<p>Your updated policy documents and a <b>new pink card</b> are attached. Please keep the new pink card in the vehicle and remove the old one. A vehicle that was removed from the policy must stay off the road unless it is insured.</p>
+<p>If the vehicle is financed or leased, please send us your lender's name and address so we can add them to the policy. If you sold or traded a vehicle, a copy of the bill of sale helps us close it properly.</p>
+<p>Thank you,</p>

@@ -1,0 +1,14 @@
+<!--
+name: Tenant coverage change confirmation
+group: 7. Policy changes
+order: 72
+subject: Your Tenant Insurance Policy #{tenant_policy_number} - Coverage Change Confirmation | {CLIENT_NAME}
+fields: tenant_policy_number = Tenant policy number; insurer = Insurance company; change_effective_date = Change effective date (e.g. October 22, 2026); change_details = What changed (e.g. Contents limit raised to $40,000); premium_change = Premium after the change (e.g. $32 / month, or no change)
+attach: Amended policy documents (declarations page)
+-->
+<p>Hi {first_name},</p><p>As requested, we have made the following change to your tenant policy with <b>{insurer}</b>, effective <b>{change_effective_date}</b>:</p>
+<ul><li>{change_details}</li></ul>
+<p>Your premium after the change: <b>{premium_change}</b>.</p>
+<p>Your updated policy documents are attached. Please review them and let us know right away if anything is not what you asked for.</p>
+<p>Please tell us <b>before</b> you move, add a roommate or start a business from home, so you stay properly covered.</p>
+<p>Thank you,</p>

@@ -801,6 +801,31 @@ class TemplateEditor(Panel):
         self.on_done(self.template.file)
 
 
+class EndorsementPicker(ctk.CTkFrame):
+    """Tick the coverage change forms (OPCF endorsements) a client asked for; `get()` is the email block for them
+    (emails.endorsement_html), so the email fills itself. Used for a template field named `endorsements_html`."""
+
+    def __init__(self, master, on_change):
+        super().__init__(master, fg_color=SURFACE_ALT, border_color=BORDER, border_width=1, corner_radius=8)
+        self.on_change = on_change
+        self.vars = {}
+        box = ctk.CTkScrollableFrame(self, fg_color="transparent", height=210)
+        box.pack(fill="x", padx=SP / 2, pady=SP / 2)
+        for code, name, _text, action in emails.ENDORSEMENTS:
+            var = tk.BooleanVar(value=False)
+            ctk.CTkCheckBox(box, text=f"{code}  -  {name}" + ("   (to sign)" if action == "sign" else ""),
+                            variable=var, font=font(13), text_color=TEXT, fg_color=ACCENT, hover_color=ACCENT_HOVER,
+                            border_color=MUTED, command=self.on_change).pack(anchor="w", pady=3)
+            self.vars[code] = var
+        self.other = ctk.CTkEntry(self, height=34, font=font(13), border_color=BORDER,
+                                  placeholder_text="Another change or form (typed as one more line)")
+        self.other.pack(fill="x", padx=SP, pady=(0, SP))
+        self.other.bind("<KeyRelease>", lambda ev: self.on_change())
+
+    def get(self):
+        return emails.endorsement_html([c for c, v in self.vars.items() if v.get()], self.other.get())
+
+
 class EmailDialog(Panel):
     """Write an email from a template (to the client, the underwriter or an insurer's billing team): fill the
     blanks, attach files, open an Outlook draft."""
@@ -994,6 +1019,8 @@ class EmailDialog(Panel):
                                             for c in carriers],
                                     command=lambda v: self._pick_carrier(v.replace(" (declined)", "")))
                 e.set(value)
+            elif key == "endorsements_html":
+                e = EndorsementPicker(self.fields_frame, on_change=self.refresh_preview)
             elif "date" in key:
                 e = tracker_ui.DateField(self.fields_frame, sys.modules[__name__],
                                          on_change=lambda k=key: self._typed(k))
@@ -1003,7 +1030,8 @@ class EmailDialog(Panel):
                 e = ctk.CTkEntry(self.fields_frame, height=36, font=font(13), border_color=BORDER)
                 if value:
                     e.insert(0, value)
-            e.bind("<KeyRelease>", lambda ev, k=key: self._typed(k))
+            if key != "endorsements_html":
+                e.bind("<KeyRelease>", lambda ev, k=key: self._typed(k))
             e.grid(row=2 * i + 1, column=0, sticky="ew")
             self.field_entries[key] = e
         self._set_recipient()
@@ -1157,9 +1185,10 @@ class EmailDialog(Panel):
             return
         subject, body = emails.render(self.template, values)
 
-        self.saved_fields.update({k: e.get().strip() for k, e in self.field_entries.items() if e.get().strip()})
+        typed = {k: e for k, e in self.field_entries.items() if not k.endswith("_html")}   # the forms picker is not remembered
+        self.saved_fields.update({k: e.get().strip() for k, e in typed.items() if e.get().strip()})
         try:                # a policy number typed here is saved on the policy: type it once
-            policy_ui.remember_policy_numbers(self.folder, {k: e.get() for k, e in self.field_entries.items()})
+            policy_ui.remember_policy_numbers(self.folder, {k: e.get() for k, e in typed.items()})
         except OSError:
             pass
         if self._for_uw() or self._for_billing() or self._for_commercial():

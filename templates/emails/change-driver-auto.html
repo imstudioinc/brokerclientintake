@@ -1,0 +1,14 @@
+<!--
+name: Auto driver change confirmation (added / removed)
+group: 7. Policy changes
+order: 81
+subject: Your Auto Insurance Policy #{auto_policy_number} - Driver Change Confirmation | {CLIENT_NAME}
+fields: auto_policy_number = Auto policy number; insurer = Insurance company; change_effective_date = Change effective date (e.g. October 22, 2026); change_details = What changed (e.g. Anna Smith added as an occasional driver on the Civic); premium_change = Premium after the change (e.g. $172.10 / month)
+attach: Amended policy documents and the new pink card if it changed
+-->
+<p>Hi {first_name},</p><p>As requested, we have updated the drivers on your auto policy with <b>{insurer}</b>, effective <b>{change_effective_date}</b>:</p>
+<ul><li>{change_details}</li></ul>
+<p>Your premium after the change: <b>{premium_change}</b>.</p>
+<p>Your updated policy documents are attached. Please review them and let us know right away if anything is not correct.</p>
+<p>Everyone who may drive your vehicle must be listed on the policy. Please tell us <b>before</b> anyone new starts driving (including a family member who gets a licence), or if a driver moves out.</p>
+<p>Thank you,</p>

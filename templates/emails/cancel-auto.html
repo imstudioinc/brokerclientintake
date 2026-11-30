@@ -1,0 +1,17 @@
+<!--
+name: Auto policy cancellation confirmation
+group: 7. Policy changes
+order: 75
+subject: Your Auto Insurance Policy #{auto_policy_number} - Cancellation Confirmation | {CLIENT_NAME}
+fields: auto_policy_number = Auto policy number; insurer = Insurance company; cancel_effective_date = Cancellation date (e.g. October 22, 2026); refund_note = Refund or amount owing (e.g. a refund of about $210 will be sent to you by the insurer)
+attach: The signed cancellation request / the insurer's cancellation notice
+-->
+<p>Hi {first_name},</p><p>As you requested, your auto policy <b>#{auto_policy_number}</b> with <b>{insurer}</b> is cancelled effective <b>{cancel_effective_date}</b>.</p>
+<ul>
+  <li><b>Refund / amount owing:</b> {refund_note}. The insurer calculates the final amount, and it can include a short-term cancellation charge.</li>
+  <li>Your <b>pink card</b> for this policy is no longer valid after the cancellation date. Please remove it from your vehicle.</li>
+</ul>
+<p><b>Important:</b> driving in Ontario without insurance can lead to a heavy fine, licence suspension and vehicle impound, and you would not be covered in an accident. If you are insuring the vehicle somewhere else, please make sure the new policy starts <b>on or before</b> the cancellation date, so there is no gap. A gap in coverage can also raise your premium later.</p>
+<p>If the vehicle is financed or leased, your lender may need proof of new insurance. If you pay by pre-authorized debit, no further payments will be taken once the final amount is settled.</p>
+<p>If you change your mind or need new insurance later, we would be glad to help.</p>
+<p>Thank you,</p>

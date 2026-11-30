@@ -58,12 +58,18 @@ def log(message, install=None):
         pass
 
 
-def check_for_update(timeout=10):
+def check_for_update(timeout=20):
     """Return {'version', 'url', 'notes'} when a newer release exists, else None."""
     req = urllib.request.Request(LATEST_URL, headers={"Accept": "application/vnd.github+json",
                                                       "User-Agent": "ClientIntake"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        release = json.load(resp)
+    for attempt in (1, 2):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                release = json.load(resp)
+            break
+        except (OSError, TimeoutError):
+            if attempt == 2:
+                raise
     latest = release.get("tag_name", "")
     if parse_version(latest) <= parse_version(__version__):
         return None
@@ -95,14 +101,22 @@ def download_and_install(update, progress=None):
 
     zip_path = work / ASSET_NAME
     req = urllib.request.Request(update["url"], headers={"User-Agent": "ClientIntake"})
-    with urllib.request.urlopen(req, timeout=60) as resp, open(zip_path, "wb") as out:
-        total = int(resp.headers.get("Content-Length") or 0)
-        done = 0
-        while chunk := resp.read(1 << 16):
-            out.write(chunk)
-            done += len(chunk)
-            if progress and total:
-                progress(done / total)
+    for attempt in (1, 2, 3):          # a slow / busy network once gave "timed out": try again before giving up
+        try:
+            with urllib.request.urlopen(req, timeout=120) as resp, open(zip_path, "wb") as out:
+                total = int(resp.headers.get("Content-Length") or 0)
+                done = 0
+                while chunk := resp.read(1 << 16):
+                    out.write(chunk)
+                    done += len(chunk)
+                    if progress and total:
+                        progress(done / total)
+            break
+        except (OSError, TimeoutError) as e:
+            log(f"download attempt {attempt} failed: {e}")
+            if attempt == 3:
+                raise
+            time.sleep(2 * attempt)
     log(f"downloaded {zip_path.stat().st_size} bytes")
 
     with zipfile.ZipFile(zip_path) as z:
