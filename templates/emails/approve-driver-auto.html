@@ -1,0 +1,13 @@
+<!--
+name: Auto driver change - approval request
+group: 7. Policy changes
+order: 67
+subject: Approval Needed: Driver Change on Auto Policy #{auto_policy_number} | {CLIENT_NAME}
+fields: auto_policy_number = Auto policy number; insurer = Insurance company; change_effective_date = Change effective date (e.g. October 22, 2026); change_details = What would change (e.g. add Anna Smith as occasional driver on the Civic); premium_change = Premium after the change (e.g. $172.10 / month)
+attach: Forms to sign (if any)
+-->
+<p>Hi {first_name},</p><p>Here is the driver change we are ready to make on your auto policy with <b>{insurer}</b>, effective <b>{change_effective_date}</b>:</p>
+<ul><li>{change_details}</li></ul>
+<p>Your premium after the change would be: <b>{premium_change}</b>.</p>
+<p>For a new driver we also need a copy of their driver's licence and their permission to check their driving record (consent form).</p>
+<p><b>To approve, please reply to this email with the words "I agree"</b>. Nothing changes until we have your reply, and we will confirm in writing once it is done.</p><p>If you have questions or want to change anything, please call me before replying.</p><p>Thank you,</p>

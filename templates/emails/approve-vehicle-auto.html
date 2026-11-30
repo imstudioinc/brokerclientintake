@@ -1,0 +1,13 @@
+<!--
+name: Auto vehicle change - approval request
+group: 7. Policy changes
+order: 66
+subject: Approval Needed: Vehicle Change on Auto Policy #{auto_policy_number} | {CLIENT_NAME}
+fields: auto_policy_number = Auto policy number; insurer = Insurance company; change_effective_date = Change effective date (e.g. October 22, 2026); change_details = What would change (e.g. add 2024 Honda Civic, remove 2015 Corolla); premium_change = Premium after the change (e.g. $172.10 / month)
+attach: Forms to sign (if any)
+-->
+<p>Hi {first_name},</p><p>Here is the vehicle change we are ready to make on your auto policy with <b>{insurer}</b>, effective <b>{change_effective_date}</b>:</p>
+<ul><li>{change_details}</li></ul>
+<p>Your premium after the change would be: <b>{premium_change}</b>.</p>
+<p>If the vehicle is financed or leased, please send us your lender's name and address. For a new vehicle, please send a copy of the ownership and the bill of sale.</p>
+<p><b>To approve, please reply to this email with the words "I agree"</b>. Nothing changes until we have your reply, and we will confirm in writing once it is done.</p><p>If you have questions or want to change anything, please call me before replying.</p><p>Thank you,</p>

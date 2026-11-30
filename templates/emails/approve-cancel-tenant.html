@@ -1,0 +1,16 @@
+<!--
+name: Tenant cancellation - approval request
+group: 7. Policy changes
+order: 65
+subject: Approval Needed: Cancellation of Tenant Policy #{tenant_policy_number} | {CLIENT_NAME}
+fields: tenant_policy_number = Tenant policy number; insurer = Insurance company; cancel_effective_date = Requested cancellation date (e.g. October 22, 2026); refund_note = Refund or amount owing, estimate (e.g. about $210 refund)
+attach: Signed cancellation request form (if the insurer needs one)
+-->
+<p>Hi {first_name},</p><p>You asked us to cancel your tenant policy <b>#{tenant_policy_number}</b> with <b>{insurer}</b>. Before we do, we need your written approval:</p>
+<ul>
+  <li><b>Cancellation date:</b> {cancel_effective_date}</li>
+  <li><b>Estimated refund / amount owing:</b> {refund_note}. The insurer calculates the final amount, and it can include a short-term cancellation charge.</li>
+</ul>
+<p><b>Before you approve:</b> once cancelled, your property and liability are no longer insured by this policy. If you are moving to another insurer, we recommend that the new policy is confirmed <b>before</b> this one is cancelled, so there is no gap.</p>
+<p>If you have a mortgage (or your landlord requires insurance), they may need to be told.</p>
+<p><b>To approve, please reply to this email with the words "I agree"</b> (and sign the attached cancellation form if there is one). Nothing changes until we have your reply, and we will confirm in writing once it is done.</p><p>If you have questions or want to change anything, please call me before replying.</p><p>Thank you,</p>
