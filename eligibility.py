@@ -154,13 +154,17 @@ def read_dash_facts(pdf_path, today=None, at_fault_over=25):
             else:
                 named = c["driver"] and c["driver"].lower() != "not available"
                 c["at_wheel"] = _same_person(c["driver"], driver) if named and driver else None   # None = unknown
+            # owner's rule: a claim counts only when this driver is its first party (a claim with no detail page is kept)
+            detail_read = bool(c["driver"] or c["coverage"] or c["kols"])
+            named = bool(c["driver"]) and c["driver"].lower() != "not available"
+            c["first_party"] = not c["third_party"] and (not detail_read or named and c["at_wheel"] is not False)
             claims.append(c)
 
     # the same accident seen from both sides: a third-party record + the client's own claim within a day
     for c in claims:
         c["pair"] = next((o for o in claims if not o["third_party"] and o["at_wheel"] is not False
                           and abs((o["date"] - c["date"]).days) <= 1), None) if c["third_party"] else None
-    counted = [c for c in claims if not c["pair"]]
+    counted = [c for c in claims if c["first_party"]]
 
     def within(c, years):
         return _years_ago(c["date"], today, years)
@@ -172,7 +176,7 @@ def read_dash_facts(pdf_path, today=None, at_fault_over=25):
     facts["at_fault_claims_3y"] = len([c for c in own if within(c, 3)])
     facts["claims_6y"] = len([c for c in counted if within(c, 6)])
     facts["claims_3y"] = len([c for c in counted if within(c, 3)])
-    ab = [c for c in claims if c["coverage"].upper() == "AB"]
+    ab = [c for c in counted if c["coverage"].upper() == "AB"]
     facts["ab_claims_6y"] = len([c for c in ab if within(c, 6)])
     facts["ab_over_10k_6y"] = len([c for c in ab if within(c, 6) and c["loss"] > 10000])
     facts["ab_claims_10y"] = len([c for c in ab if within(c, 10)])

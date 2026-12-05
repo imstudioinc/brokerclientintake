@@ -243,11 +243,12 @@ def checks(data, mvr_class=None):
             if c.get("third_party"):
                 add("warn" if at_fault or c["fault"] > 25 else "info",
                     f"Claim {what} - third-party record only, no claim of the client's own matches: ask")
+            elif c["at_wheel"] is None and not c.get("first_party", True):
+                add("warn" if at_fault else "info", f"Claim {what} - no driver named on the DASH, not counted")
             elif c["at_wheel"] is False:
                 add("info", f"Claim {what} - {c['driver'].title()} was driving")
             elif not match:
-                unnamed = " - DASH names no driver, ask" if c["at_wheel"] is None and at_fault else ""
-                add("bad" if at_fault else "warn", f"Add claim {what}" + (" (chargeable)" if at_fault else "") + unnamed)
+                add("bad" if at_fault else "warn", f"Add claim {what}" + (" (chargeable)" if at_fault else ""))
             elif match["charged"] != at_fault:
                 add("bad" if at_fault else "warn", f"Claim {what}: quote has it as " +
                     ("chargeable" if match["charged"] else "not chargeable"))

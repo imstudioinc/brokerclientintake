@@ -359,8 +359,8 @@ class ArsEntryPage(Panel):
                       (f"{faults} at-fault, {len(recent) - faults} non-responsible. " if recent else "") +
                       f"Claims form on the ARS driver screen, last {ars.LOOKBACK_YEARS} years.")
         if not recent:
-            self._empty(1, f"No claims on the DASH in the last {ars.LOOKBACK_YEARS} years.")
-        row = 1
+            self._empty(1, f"No claims to enter for the last {ars.LOOKBACK_YEARS} years.")
+        row = 2 if not recent else 1
         for i, e in enumerate(recent, 1):
             at_fault = e["chargeable"] == "At-Fault"
             sub = "   ·   ".join(x for x in (e["insurer"], f"claim # {e['claim_no']}" if e["claim_no"] else "",

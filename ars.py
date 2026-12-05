@@ -130,8 +130,12 @@ def claims(details, today=None):
             if c["fault"] > 25:
                 ask = (f"{ars_date(c['date'])}: at-fault claim on the client's own policy, {driver.title()} driving. Ask "
                        "who they are (household? regular driver?) and tell the underwriter.")
-        elif not driver:
-            notes.append("DASH names no driver" + (" - ask who was driving." if c["fault"] > 0 else "."))
+        elif not driver and (c["coverage"] or c["kols"]):
+            skip = "No first-party driver named on the DASH"
+            paid = sum(amounts.values())
+            if c["fault"] > 25 or paid:
+                ask = (f"{ars_date(c['date'])}: ${paid:,.0f} paid on the client's own policy with no driver named "
+                       f"({c['fault']}% at fault). Not entered - ask what happened; confirm with the underwriter if unsure.")
         for other in details["claims"]:
             if other.get("pair") is c:
                 notes.append(f"The other side's claim paid ${other['loss']:,.0f} for this accident ({other['insurer']}) - "
@@ -313,7 +317,7 @@ def as_text(entries, hist, drv=None, convs=None, susp=None):
             lines.append(f"{i}. {e['date']} - {e['description']} - {e['chargeable']} - {e['vehicle']}"
                          + (f" - {amts}" if amts else "") + f" ({e['insurer']}, claim {e['claim_no'] or '?'})")
         if not shown:
-            lines.append(f"None in the last {LOOKBACK_YEARS} years.")
+            lines.append(f"None to enter for the last {LOOKBACK_YEARS} years.")
         for e in entries:
             if e["skip"] and not e["old"]:
                 lines.append(f"Not entered: {e['date']} - {e['skip']} ({e['insurer']})")
