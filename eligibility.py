@@ -145,9 +145,22 @@ def read_dash_facts(pdf_path, today=None, at_fault_over=25):
             c = {"number": int(m.group(1)), "date": d, "insurer": m.group(3).strip(), "fault": int(m.group(4)),
                  **detail.get(int(m.group(1)), {"coverage": "", "status": "", "driver": "", "loss": 0.0, "kols": [],
                                                 "claim_no": "", "vehicle": "", "vehicle_loss": ""})}
-            named = c["driver"] and c["driver"].lower() != "not available"
-            c["at_wheel"] = _same_person(c["driver"], driver) if named and driver else None   # None = unknown
+            # "*THIRD PARTY*" = the claim on the OTHER policy (this driver was the other side); its first party is masked
+            c["third_party"] = "*THIRD PARTY*" in c["insurer"]
+            c["insurer"] = c["insurer"].replace("*THIRD PARTY*", "").strip()
+            if c["third_party"]:
+                c["driver"] = ""
+                c["at_wheel"] = False
+            else:
+                named = c["driver"] and c["driver"].lower() != "not available"
+                c["at_wheel"] = _same_person(c["driver"], driver) if named and driver else None   # None = unknown
             claims.append(c)
+
+    # the same accident seen from both sides: a third-party record + the client's own claim within a day
+    for c in claims:
+        c["pair"] = next((o for o in claims if not o["third_party"] and o["at_wheel"] is not False
+                          and abs((o["date"] - c["date"]).days) <= 1), None) if c["third_party"] else None
+    counted = [c for c in claims if not c["pair"]]
 
     def within(c, years):
         return _years_ago(c["date"], today, years)
@@ -157,8 +170,8 @@ def read_dash_facts(pdf_path, today=None, at_fault_over=25):
     own = [c for c in at_fault if c["at_wheel"]]
     facts["at_fault_claims_6y"] = len([c for c in own if within(c, 6)])
     facts["at_fault_claims_3y"] = len([c for c in own if within(c, 3)])
-    facts["claims_6y"] = len([c for c in claims if within(c, 6)])
-    facts["claims_3y"] = len([c for c in claims if within(c, 3)])
+    facts["claims_6y"] = len([c for c in counted if within(c, 6)])
+    facts["claims_3y"] = len([c for c in counted if within(c, 3)])
     ab = [c for c in claims if c["coverage"].upper() == "AB"]
     facts["ab_claims_6y"] = len([c for c in ab if within(c, 6)])
     facts["ab_over_10k_6y"] = len([c for c in ab if within(c, 6) and c["loss"] > 10000])
@@ -168,7 +181,11 @@ def read_dash_facts(pdf_path, today=None, at_fault_over=25):
     for c in at_fault:
         if not within(c, 6):
             continue
-        if c["at_wheel"] is False:
+        if c["third_party"]:
+            if not c["pair"]:
+                notes.append(f"At-fault claim {c['date']} ({c['insurer']}) is only a THIRD PARTY record (this driver "
+                             "was the other side) and no claim of their own matches it - ask what happened.")
+        elif c["at_wheel"] is False:
             notes.append(f"At-fault claim {c['date']} ({c['insurer']}, {c['fault']}%) - {c['driver'].title()} was "
                          "driving, so it is not counted against this driver. Insurers may still ask about it.")
         elif c["at_wheel"] is None:

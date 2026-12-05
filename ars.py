@@ -97,7 +97,7 @@ def claims(details, today=None):
         cutoff = today.replace(year=today.year - LOOKBACK_YEARS)
     except ValueError:
         cutoff = today.replace(year=today.year - LOOKBACK_YEARS, day=28)
-    dates = [c["date"] for c in details["claims"]]
+    dates = [c["date"] for c in details["claims"] if not c.get("third_party")]
     out = []
     for c in details["claims"]:
         amounts = {key: 0.0 for key, _ in AMOUNTS}
@@ -113,10 +113,29 @@ def claims(details, today=None):
         if any(k["reserve"] for k in c["kols"]):
             notes.append("Amount includes a RESERVE (not paid yet).")
         driver = c["driver"] if c["driver"] and c["driver"].lower() != "not available" else ""
-        if not driver and c["fault"] > 0:
-            notes.append("DASH names no driver - ask who was driving.")
+        # owner's rule: a claim is typed into ARS only when the client was not someone else's other side
+        # and nobody else was named as the first-party driver
+        skip, ask = "", ""
+        if c.get("third_party"):
+            pair = c.get("pair")
+            if pair:
+                skip = f"Third-party record of the {ars_date(pair['date'])} accident"
+            else:
+                skip = "Third-party record only"
+                if c["fault"] > 25:
+                    ask = (f"{ars_date(c['date'])}: the client was at fault as the other driver and there is no claim of "
+                           "their own for it. Ask what happened before you quote.")
         elif driver and details.get("driver") and not _same_person(driver, details["driver"]):
-            notes.append(f"{driver.title()} was driving, not this client - check how the insurer wants it entered.")
+            skip = f"{driver.title()} was driving, not this client"
+            if c["fault"] > 25:
+                ask = (f"{ars_date(c['date'])}: at-fault claim on the client's own policy, {driver.title()} driving. Ask "
+                       "who they are (household? regular driver?) and tell the underwriter.")
+        elif not driver:
+            notes.append("DASH names no driver" + (" - ask who was driving." if c["fault"] > 0 else "."))
+        for other in details["claims"]:
+            if other.get("pair") is c:
+                notes.append(f"The other side's claim paid ${other['loss']:,.0f} for this accident ({other['insurer']}) - "
+                             "not a second claim.")
         if 0 < c["fault"] < 100:
             notes.append(f"Partly at fault ({c['fault']}%).")
         if not c["kols"]:
@@ -126,14 +145,14 @@ def claims(details, today=None):
         if amounts["ab"] and any(k["expense"] for k in c["kols"] if _bucket(k) == "ab"):
             total = sum(k["loss"] + k["expense"] for k in c["kols"] if _bucket(k) == "ab")
             notes.append(f"AB loss + expense = ${total:,.0f} (if the insurer wants the total).")
-        if dates.count(c["date"]) > 1:
+        if not skip and dates.count(c["date"]) > 1:
             notes.append("Another claim has the same date of loss - may be the same accident; enter it once.")
         out.append({
             "date": ars_date(c["date"]), "description": _description(c, amounts), "vehicle": vehicle, "vin": vin,
             "chargeable": "At-Fault" if c["fault"] > 0 else "Non-Responsible",
             "amounts": {key: money(v) for key, v in amounts.items()},
             "insurer": c["insurer"], "claim_no": c["claim_no"], "coverage": c["coverage"], "fault": c["fault"],
-            "status": c["status"], "driver": driver.title(), "old": old, "notes": notes,
+            "status": c["status"], "driver": driver.title(), "old": old, "notes": notes, "skip": skip, "ask": ask,
             "expense": money(sum(k["expense"] for k in c["kols"])),
         })
     out.sort(key=lambda e: e["old"])          # still newest first within each group
@@ -288,13 +307,16 @@ def as_text(entries, hist, drv=None, convs=None, susp=None):
                   f"Class {drv['class']} - OUT OF PROVINCE experience ON: G date {drv['g']}, leave G1 and G2 blank", ""]
     if entries is not None:
         lines.append("CLAIMS (ARS)")
-        shown = [e for e in entries if not e["old"]]
+        shown = [e for e in entries if not e["old"] and not e["skip"]]
         for i, e in enumerate(shown, 1):
             amts = ", ".join(f"{label} {e['amounts'][k]}" for k, label in AMOUNTS if e["amounts"][k])
             lines.append(f"{i}. {e['date']} - {e['description']} - {e['chargeable']} - {e['vehicle']}"
                          + (f" - {amts}" if amts else "") + f" ({e['insurer']}, claim {e['claim_no'] or '?'})")
         if not shown:
             lines.append(f"None in the last {LOOKBACK_YEARS} years.")
+        for e in entries:
+            if e["skip"] and not e["old"]:
+                lines.append(f"Not entered: {e['date']} - {e['skip']} ({e['insurer']})")
         lines.append("")
     if convs is not None:
         lines.append("CONVICTIONS (ARS)")

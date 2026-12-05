@@ -298,7 +298,7 @@ class ArsEntryPage(Panel):
         if drv is not None:
             names["Driver"] = "driver"
         if claims is not None:
-            n = len([c for c in claims if not c["old"]])
+            n = len([c for c in claims if not c["old"] and not c["skip"]])
             names[f"Claims  {n}" if n else "Claims"] = "claims"
         if convs is not None:
             n = len([c for c in convs if not c["old"]])
@@ -351,7 +351,8 @@ class ArsEntryPage(Panel):
     def _tab_claims(self):
         ui = self.ui
         entries = self.data["claims"]
-        recent = [e for e in entries if not e["old"]]
+        recent = [e for e in entries if not e["old"] and not e["skip"]]
+        skipped = [e for e in entries if not e["old"] and e["skip"]]
         old = [e for e in entries if e["old"]]
         faults = sum(1 for e in recent if e["chargeable"] == "At-Fault")
         self._heading(0, f"{len(recent)} claim{'s' if len(recent) != 1 else ''} to enter",
@@ -373,6 +374,18 @@ class ArsEntryPage(Panel):
             self._record(row, f"Claim {i}", "At-fault" if at_fault else "Non-responsible",
                          "bad" if at_fault else "good", sub, fields, e["notes"],
                          footer=("Leave blank: " + ", ".join(blank)) if blank else "")
+            row += 1
+        asks = [e["ask"] for e in skipped if e["ask"]]
+        if asks:
+            box = ctk.CTkFrame(self.body, fg_color=WARN_SOFT, corner_radius=10)
+            box.grid(row=row, column=0, sticky="ew", padx=ui.SP, pady=(0, ui.SP * 1.5))
+            for text in asks:
+                ctk.CTkLabel(box, text="•  " + text, font=ui.font(13), text_color=ui.WARN, anchor="w",
+                             justify="left", wraplength=780).pack(anchor="w", padx=2 * ui.SP, pady=ui.SP / 2)
+            row += 1
+        if skipped:
+            self._fold(row, f"Not to enter - client wasn't the first party ({len(skipped)})",
+                       [f"{e['date']}   {e['skip']}  ({e['fault']}% at fault)   {e['insurer']}" for e in skipped])
             row += 1
         if old:
             self._fold(row, f"Older than {ars.LOOKBACK_YEARS} years - don't enter ({len(old)})",

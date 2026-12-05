@@ -235,12 +235,15 @@ def checks(data, mvr_class=None):
     # ---------- claims ----------
     if d and data["dash"]:
         for c in details["claims"]:
-            if (today - c["date"]).days > 6 * 365.25:
+            if (today - c["date"]).days > 6 * 365.25 or c.get("pair"):      # pair: other side of a claim listed here
                 continue
             match = next((qc for qc in d["claims"] if _close(qc["date"], c["date"], 3)), None)
             at_fault = c["fault"] > 25 and c["at_wheel"] is not False
             what = f"{c['date']} {c['insurer'].split()[0]} {c['coverage'] or ''}, {c['fault']}% at fault"
-            if c["at_wheel"] is False:
+            if c.get("third_party"):
+                add("warn" if at_fault or c["fault"] > 25 else "info",
+                    f"Claim {what} - third-party record only, no claim of the client's own matches: ask")
+            elif c["at_wheel"] is False:
                 add("info", f"Claim {what} - {c['driver'].title()} was driving")
             elif not match:
                 unnamed = " - DASH names no driver, ask" if c["at_wheel"] is None and at_fault else ""
