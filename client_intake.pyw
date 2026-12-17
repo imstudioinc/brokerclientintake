@@ -851,6 +851,7 @@ class EmailDialog(Panel):
         self.saved_fields = dict(self.info.get("email_fields", {}))
         self.quote_values, self.carrier_pick, self.touched = None, 0, {}
         self.notice, self.notice_file, self._notice_read, self._notice_ticked = {}, None, False, None
+        self._notice_picked = False
         # the bound policy's details (Tracker) fill the policy emails before the quote does
         self.policy_values = {**(commercial_risk.email_values(folder) if
                                  app.client_type_of.get(folder) == "Commercial" else {}),
@@ -1003,9 +1004,36 @@ class EmailDialog(Panel):
         def wait():
             if t.is_alive():
                 self.after(100, wait)
-            elif self.winfo_exists() and result.get("v"):
+            elif self.winfo_exists() and result.get("v") and not self._notice_picked:
                 self.notice_file, self.notice = result["v"]
                 self.on_template()
+        wait()
+
+    def _picked(self, path, var):
+        """A file ticked / added while the NSF email is chosen: fill the blanks from it."""
+        if self.template.file != NSF_TEMPLATE or not var.get():
+            return
+        result = {}
+        t = threading.Thread(target=lambda: result.update(v=nsf_notice.read(path)), daemon=True)
+        t.start()
+
+        def wait():
+            if t.is_alive():
+                self.after(100, wait)
+            elif not self.winfo_exists() or self.template.file != NSF_TEMPLATE:
+                return
+            elif result.get("v"):
+                for other, f in self.attach:          # one notice: untick the one used before
+                    if f == self.notice_file and f != path:
+                        other.set(False)
+                self.notice_file, self.notice, self._notice_ticked = path, result["v"], path
+                self._notice_picked = True
+                for key in nsf_notice.KEYS:
+                    self.touched.pop(key, None)
+                self.on_template()
+            else:
+                self.error.configure(text=f"No NSF details read in {path.name} - it is attached; check the blanks.",
+                                     text_color=MUTED)
         wait()
 
     def _tick_notice(self):
@@ -1175,12 +1203,16 @@ class EmailDialog(Panel):
         var = tk.BooleanVar(value=checked)
         ctk.CTkCheckBox(self.attach_frame, text=shorten(Path(path).name, 46), variable=var, font=font(13),
                         text_color=TEXT, fg_color=ACCENT, hover_color=ACCENT_HOVER,
-                        border_color=MUTED).pack(anchor="w", pady=SP / 2)
+                        border_color=MUTED,
+                        command=lambda p=Path(path), v=var: self._picked(p, v)).pack(anchor="w", pady=SP / 2)
         self.attach.append((var, Path(path)))
 
     def browse_file(self):
         for p in filedialog.askopenfilenames(parent=self, title="Attach files", initialdir=self.folder):
             self._add_attachment(Path(p))
+            var = next(v for v, f in self.attach if f == Path(p))
+            var.set(True)
+            self._picked(Path(p), var)
 
     def _labels(self):
         """Dropdown text for each template: "Quote accepted  ·  Auto quote accepted ..." (edited ones marked)."""
