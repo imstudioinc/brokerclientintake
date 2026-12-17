@@ -1,0 +1,18 @@
+<!--
+name: NSF - payment did not go through
+group: 8. Payments
+order: 90
+subject: Action Needed: Payment Not Processed (NSF) - Policy #{policy_number} | {CLIENT_NAME}
+fields: insurer = Insurance company; policy_number = Policy number; payment_amount = Payment that failed (e.g. $602.48); missed_date = Date it failed; nsf_fee = NSF fee (e.g. $25.00); retry_date = Next withdrawal date
+attach: The insurer's NSF notice (PDF)
+-->
+<p>Hi {first_name},</p>
+<p>{insurer} has let us know that your payment of <b>{payment_amount}</b> on <b>{missed_date}</b> for policy <b>#{policy_number}</b> did not go through because of non-sufficient funds (NSF). Their notice is attached.</p>
+<ul>
+  <li><b>Next withdrawal:</b> they will try to take {payment_amount} again on <b>{retry_date}</b>.</li>
+  <li><b>NSF fee:</b> {nsf_fee}, added to your next regular instalment.</li>
+</ul>
+<p><b>Please make sure the money is in your account on {retry_date}.</b> If your payments are not made, your policy could be cancelled, which can make insurance harder and more expensive to get. The unpaid amount and the fee may also be combined with a later monthly payment.</p>
+<p>If your bank account has changed, please send me a new void cheque as soon as possible so we can update it before the withdrawal.</p>
+<p>Please reply to confirm you received this.</p>
+<p>Thank you,</p>

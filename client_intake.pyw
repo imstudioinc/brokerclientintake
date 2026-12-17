@@ -26,6 +26,7 @@ from fill_consent import fill, format_dln, is_valid_dln, read_consent, read_dash
 import dash_import
 import emails
 import mvr_email
+import nsf_notice
 import mvr_watch
 import panel
 from panel import Panel
@@ -801,6 +802,9 @@ class TemplateEditor(Panel):
         self.on_done(self.template.file)
 
 
+NSF_TEMPLATE = "nsf-notice.html"      # its blanks come from the insurer's notice (nsf_notice)
+
+
 class EndorsementPicker(ctk.CTkFrame):
     """Tick the coverage change forms (OPCF endorsements) a client asked for; `get()` is the email block for them
     (emails.endorsement_html), so the email fills itself. Used for a template field named `endorsements_html`."""
@@ -846,6 +850,7 @@ class EmailDialog(Panel):
         self.client = (self.info.get("name") or folder.name).upper()
         self.saved_fields = dict(self.info.get("email_fields", {}))
         self.quote_values, self.carrier_pick, self.touched = None, 0, {}
+        self.notice, self.notice_file, self._notice_read, self._notice_ticked = {}, None, False, None
         # the bound policy's details (Tracker) fill the policy emails before the quote does
         self.policy_values = {**(commercial_risk.email_values(folder) if
                                  app.client_type_of.get(folder) == "Commercial" else {}),
@@ -979,6 +984,40 @@ class EmailDialog(Panel):
                 self.on_template()
         wait()
 
+    def _read_notice(self):
+        """NSF email: read the insurer's notice in the client folder (once, in the background)."""
+        if self._notice_read:
+            return
+        self._notice_read = True
+        result = {}
+
+        def work():
+            try:
+                result["v"] = nsf_notice.find(self.folder)
+            except OSError:
+                result["v"] = (None, {})
+
+        t = threading.Thread(target=work, daemon=True)
+        t.start()
+
+        def wait():
+            if t.is_alive():
+                self.after(100, wait)
+            elif self.winfo_exists() and result.get("v"):
+                self.notice_file, self.notice = result["v"]
+                self.on_template()
+        wait()
+
+    def _tick_notice(self):
+        """Attach the notice while the NSF email is chosen; untick it again on another email."""
+        wanted = self.notice_file if self.template.file == NSF_TEMPLATE else None
+        if wanted == self._notice_ticked:
+            return
+        for var, f in self.attach:
+            if f in (wanted, self._notice_ticked):
+                var.set(f == wanted)
+        self._notice_ticked = wanted
+
     def _quote_value(self, key):
         q = self.quote_values
         if not q:
@@ -1006,13 +1045,19 @@ class EmailDialog(Panel):
         self.field_entries = {}
         uw = self._for_uw()
         carriers = (self.quote_values or {}).get("carriers") or []
+        nsf = self.template.file == NSF_TEMPLATE
+        if nsf:
+            self._read_notice()
         for i, (key, label) in enumerate(self.template.fields):
             ctk.CTkLabel(self.fields_frame, text=label, font=font(13, "bold"), text_color=TEXT, anchor="w") \
                 .grid(row=2 * i, column=0, sticky="w", pady=(1.5 * SP, SP / 2))
             from_quote, saved = self._quote_value(key), self.saved_fields.get(key, "")
             value = self.touched.get(key, self.policy_values.get(key)
                                      or ((from_quote or saved) if uw else (saved or from_quote)))
-            if key == "insurer" and len(carriers) > 1 and not self.policy_values.get("insurer"):
+            if nsf:          # the notice wins; last time's amounts and dates must not come back
+                stale = key in nsf_notice.KEYS and key not in ("insurer", "policy_number")
+                value = self.touched.get(key, self.notice.get(key) or ("" if stale else value))
+            if key == "insurer" and len(carriers) > 1 and not (self.policy_values.get("insurer") or nsf):
                 e = ctk.CTkComboBox(self.fields_frame, height=36, font=font(13), dropdown_font=font(13),
                                     border_color=BORDER, button_color=BORDER, button_hover_color=MUTED,
                                     values=[c["insurer"] + (" (declined)" if c["declined"] else "")
@@ -1037,8 +1082,13 @@ class EmailDialog(Panel):
         self._set_recipient()
         note = self.template.attach
         self.attach_note.configure(text=f"Suggested: {note}" if note else "Nothing needed for this email.")
+        self._tick_notice()
         q = self.quote_values or {}
-        if q.get("note") and self._for_uw():
+        if nsf and self.notice_file:
+            self.error.configure(text=f"Blanks filled from {self.notice_file.name} - check them.", text_color=MUTED)
+        elif nsf:
+            self.error.configure(text="No NSF notice PDF in the client folder - type the blanks in.", text_color=MUTED)
+        elif q.get("note") and self._for_uw():
             self.error.configure(text=q["note"], text_color=DANGER)
         elif q.get("file") and self.template.fields:
             self.error.configure(text=f"Blanks filled from {q['file']} - check them.", text_color=MUTED)
@@ -1186,7 +1236,8 @@ class EmailDialog(Panel):
         subject, body = emails.render(self.template, values)
 
         typed = {k: e for k, e in self.field_entries.items() if not k.endswith("_html")}   # the forms picker is not remembered
-        self.saved_fields.update({k: e.get().strip() for k, e in typed.items() if e.get().strip()})
+        once = set(nsf_notice.KEYS) - {"insurer", "policy_number"} if self.template.file == NSF_TEMPLATE else set()
+        self.saved_fields.update({k: e.get().strip() for k, e in typed.items() if e.get().strip() and k not in once})
         try:                # a policy number typed here is saved on the policy: type it once
             policy_ui.remember_policy_numbers(self.folder, {k: e.get() for k, e in typed.items()})
         except OSError:
