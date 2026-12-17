@@ -10,7 +10,8 @@ Template file format:
     fields: insurer = Insurance company; auto_policy_number = Auto policy number
     attach: Policy documents and pink card(s)
     to: underwriter          (optional: sent to WellCare's underwriter, not the client;
-                              "billing" = the policy carrier's billing team, from carriers.json)
+                              "billing" = the policy carrier's billing team, from carriers.json; "endorsements" = the
+                              endorsement team, address typed once)
     -->
     <p>Hi {first_name}, ...</p>  {{include:policy_reminders}}
 

@@ -803,6 +803,9 @@ class TemplateEditor(Panel):
 
 
 NSF_TEMPLATE = "nsf-notice.html"      # its blanks come from the insurer's notice (nsf_notice)
+ADD_CAR_TEMPLATE = "endorsement-add-vehicle-auto.html"      # its blanks come from the new quote
+ADD_CAR_KEYS = ("change_effective_date", "new_vehicle", "new_vin", "principal_driver", "vehicle_use",
+                "lienholder", "new_premium")
 
 
 class EndorsementPicker(ctk.CTkFrame):
@@ -852,6 +855,7 @@ class EmailDialog(Panel):
         self.quote_values, self.carrier_pick, self.touched = None, 0, {}
         self.notice, self.notice_file, self._notice_read, self._notice_ticked = {}, None, False, None
         self._notice_picked = False
+        self.addcar, self._addcar_read, self.car_pick = None, False, 0
         # the bound policy's details (Tracker) fill the policy emails before the quote does
         self.policy_values = {**(commercial_risk.email_values(folder) if
                                  app.client_type_of.get(folder) == "Commercial" else {}),
@@ -882,13 +886,17 @@ class EmailDialog(Panel):
         start = next((l for l, t in self.by_label.items() if t.file == wanted),
                      next((l for l, t in self.by_label.items() if t.file == f"quote-{ctype}.html"),
                           next(iter(self.by_label))))
-        self.choice = tk.StringVar(value=start)
-        self.template_menu = ctk.CTkOptionMenu(
-            left, values=list(self.by_label), variable=self.choice, height=36, font=font(13),
-            dropdown_font=font(13), fg_color=SURFACE_ALT, button_color=BORDER,
-            button_hover_color=MUTED, text_color=TEXT, dynamic_resizing=False,
-            command=lambda _: self.on_template())
-        self.template_menu.grid(row=1, column=0, sticky="ew", padx=p)
+        self.choice, self.category = tk.StringVar(value=start), tk.StringVar()
+        menus = ctk.CTkFrame(left, fg_color="transparent", height=1)
+        menus.grid(row=1, column=0, sticky="ew", padx=p)
+        menus.grid_columnconfigure(0, weight=1)
+        menu = dict(height=36, font=font(13), dropdown_font=font(13), fg_color=SURFACE_ALT, button_color=BORDER,
+                    button_hover_color=MUTED, text_color=TEXT, dynamic_resizing=False)
+        self.category_menu = ctk.CTkOptionMenu(menus, variable=self.category, command=self._pick_category, **menu)
+        self.category_menu.grid(row=0, column=0, sticky="ew")
+        self.template_menu = ctk.CTkOptionMenu(menus, variable=self.choice, command=lambda _: self.on_template(), **menu)
+        self.template_menu.grid(row=1, column=0, sticky="ew", pady=(SP / 2, 0))
+        self._show_menus()
 
         self.to_label = ctk.CTkLabel(left, text="To (client email) *", font=font(13, "bold"), text_color=TEXT)
         self.to_label.grid(row=2, column=0, sticky="w", padx=p, pady=(1.5 * SP, SP / 2))
@@ -958,6 +966,22 @@ class EmailDialog(Panel):
         self._read_quote()
 
     # ----- template + fields -----
+    @staticmethod
+    def _category_of(t):
+        return t.group[3:] if t.group[:1].isdigit() else t.group
+
+    def _show_menus(self):
+        """Fill the two menus for the chosen template: its category, and that category's emails."""
+        here = self._category_of(self.template)
+        self.category.set(here)
+        self.category_menu.configure(values=list(dict.fromkeys(self._category_of(t) for t in self.by_label.values())))
+        self.template_menu.configure(values=[l for l, t in self.by_label.items() if self._category_of(t) == here])
+
+    def _pick_category(self, name):
+        self.choice.set(next(l for l, t in self.by_label.items() if self._category_of(t) == name))
+        self._show_menus()
+        self.on_template()
+
     @property
     def template(self):
         return self.by_label[self.choice.get()]
@@ -1036,6 +1060,57 @@ class EmailDialog(Panel):
                                      text_color=MUTED)
         wait()
 
+    def _read_addcar(self):
+        """Add-a-vehicle email: read the new quote (once, in the background) and attach it and the car's papers."""
+        if self._addcar_read:
+            return
+        self._addcar_read = True
+        result = {}
+
+        def work():
+            try:
+                result["v"] = policy_ui.added_vehicle(self.folder)
+            except Exception as e:
+                result["error"] = e
+
+        t = threading.Thread(target=work, daemon=True)
+        t.start()
+
+        def wait():
+            if t.is_alive():
+                self.after(100, wait)
+            elif self.winfo_exists():
+                self.addcar = result.get("v") or {"file": "", "cars": []}
+                self.car_pick = max(len(self.addcar["cars"]) - 1, 0)
+                self.on_template()
+                self._tick_car_papers()
+        wait()
+
+    def _tick_car_papers(self):
+        if self.template.file != ADD_CAR_TEMPLATE:
+            return
+        seen = set()
+        for var, f in self.attach:     # newest first
+            kind = next((k for k in ("ownership", "bill of sale") if k in f.name.lower()), None)
+            if (kind and kind not in seen) or f.name == (self.addcar or {}).get("file"):
+                seen.add(kind)
+                var.set(True)
+
+    def _add_car_value(self, key):
+        a = self.addcar or {}
+        if a.get("cars"):
+            car = a["cars"][min(self.car_pick, len(a["cars"]) - 1)]
+            if key in car:
+                return car[key]
+        return a.get(key) or ("None" if key == "lienholder" else "")
+
+    def _pick_car(self, name):
+        names = [c["new_vehicle"] for c in self.addcar["cars"]]
+        self.car_pick = names.index(name) if name in names else 0
+        for key in ("new_vehicle", "new_vin", "principal_driver", "vehicle_use"):
+            self.touched.pop(key, None)
+        self.on_template()
+
     def _tick_notice(self):
         """Attach the notice while the NSF email is chosen; untick it again on another email."""
         wanted = self.notice_file if self.template.file == NSF_TEMPLATE else None
@@ -1076,6 +1151,9 @@ class EmailDialog(Panel):
         nsf = self.template.file == NSF_TEMPLATE
         if nsf:
             self._read_notice()
+        add_car = self.template.file == ADD_CAR_TEMPLATE
+        if add_car:
+            self._read_addcar()
         for i, (key, label) in enumerate(self.template.fields):
             ctk.CTkLabel(self.fields_frame, text=label, font=font(13, "bold"), text_color=TEXT, anchor="w") \
                 .grid(row=2 * i, column=0, sticky="w", pady=(1.5 * SP, SP / 2))
@@ -1085,7 +1163,15 @@ class EmailDialog(Panel):
             if nsf:          # the notice wins; last time's amounts and dates must not come back
                 stale = key in nsf_notice.KEYS and key not in ("insurer", "policy_number")
                 value = self.touched.get(key, self.notice.get(key) or ("" if stale else value))
-            if key == "insurer" and len(carriers) > 1 and not (self.policy_values.get("insurer") or nsf):
+            if add_car and key in ADD_CAR_KEYS:
+                value = self.touched.get(key, self._add_car_value(key))
+            cars = (self.addcar or {}).get("cars") or []
+            if add_car and key == "new_vehicle" and len(cars) > 1:
+                e = ctk.CTkComboBox(self.fields_frame, height=36, font=font(13), dropdown_font=font(13),
+                                    border_color=BORDER, button_color=BORDER, button_hover_color=MUTED,
+                                    values=[c["new_vehicle"] for c in cars], command=self._pick_car)
+                e.set(value)
+            elif key == "insurer" and len(carriers) > 1 and not (self.policy_values.get("insurer") or nsf):
                 e = ctk.CTkComboBox(self.fields_frame, height=36, font=font(13), dropdown_font=font(13),
                                     border_color=BORDER, button_color=BORDER, button_hover_color=MUTED,
                                     values=[c["insurer"] + (" (declined)" if c["declined"] else "")
@@ -1116,6 +1202,11 @@ class EmailDialog(Panel):
             self.error.configure(text=f"Blanks filled from {self.notice_file.name} - check them.", text_color=MUTED)
         elif nsf:
             self.error.configure(text="No NSF notice PDF in the client folder - type the blanks in.", text_color=MUTED)
+        elif add_car:
+            a = self.addcar
+            self.error.configure(text="Reading the quote…" if a is None else
+                                 f"New vehicle filled from {a['file']} - check it." if a["cars"] else
+                                 "No new vehicle found on a quote - type the blanks in.", text_color=MUTED)
         elif q.get("note") and self._for_uw():
             self.error.configure(text=q["note"], text_color=DANGER)
         elif q.get("file") and self.template.fields:
@@ -1133,11 +1224,15 @@ class EmailDialog(Panel):
     def _for_commercial(self):
         return self.template.to == "commercial"
 
+    def _for_endorsements(self):
+        return self.template.to == "endorsements"
+
     def _set_recipient(self):
         """Underwriter templates go to WellCare's underwriter (address remembered in the settings),
         with the latest quote / DASH / MVR ticked; the others go to the client."""
         uw = self._for_uw()
-        mode = "uw" if uw else "billing" if self._for_billing() else "commercial" if self._for_commercial() else "client"
+        mode = ("uw" if uw else "billing" if self._for_billing() else "commercial" if self._for_commercial()
+                else "endorsements" if self._for_endorsements() else "client")
         if mode == getattr(self, "_uw_mode", "client"):
             return
         self._uw_mode = mode
@@ -1149,6 +1244,9 @@ class EmailDialog(Panel):
             addr = self.app.cfg.get("commercial_email", "")
             name = emails.first_name(re.split(r"[._@]", addr)[0]) if addr else ""
             label, hint = "To (WellCare commercial team) *", "commercial team email (typed once)"
+        elif mode == "endorsements":
+            addr, name = self.app.cfg.get("endorsement_email", ""), ""
+            label, hint = "To (endorsement team) *", "endorsement team email (typed once)"
         elif uw:
             addr = self.app.cfg.get("uw_email", "")
             name = emails.first_name(re.split(r"[._@]", addr)[0]) if addr else ""
@@ -1218,19 +1316,18 @@ class EmailDialog(Panel):
         """Dropdown text for each template: "Quote accepted  ·  Auto quote accepted ..." (edited ones marked)."""
         ctype = self.app.client_type_of.get(self.folder, "").lower()
         shown = [t for t in self.templates if emails.fits(t.file, ctype, self.bundle.get())] or self.templates
-        return {(f"{t.group[3:]}  ·  {t.name}" if t.group[:1].isdigit() else t.name) + ("  (edited)" if t.custom else ""): t
-                for t in shown}
+        return {t.name + ("  (edited)" if t.custom else ""): t for t in shown}
 
     def bundle_changed(self):
         """"Bundle with Auto" ticked / unticked: refill the template list and keep the same email if it still fits."""
         file = self.template.file
         self.by_label = self._labels()
-        self.template_menu.configure(values=list(self.by_label))
         ctype = self.app.client_type_of.get(self.folder, "").lower()
         label = next((l for l, t in self.by_label.items() if t.file == file),
                      next((l for l, t in self.by_label.items() if t.file == f"quote-{ctype}.html"),
                           next(iter(self.by_label))))
         self.choice.set(label)
+        self._show_menus()
         self.on_template()
 
     def edit_template(self):
@@ -1241,9 +1338,9 @@ class EmailDialog(Panel):
         """The templates changed (saved or reset in the editor): reload them and show the same one again."""
         self.templates = emails.load_templates()
         self.by_label = self._labels()
-        self.template_menu.configure(values=list(self.by_label))
         label = next((l for l, t in self.by_label.items() if t.file == file), next(iter(self.by_label)))
         self.choice.set(label)
+        self._show_menus()
         self.on_template()
         self.error.configure(text="✓ Email wording saved." if self.template.custom else "✓ Back to the original wording.",
                              text_color=SUCCESS)
@@ -1255,6 +1352,7 @@ class EmailDialog(Panel):
             self.error.configure(text="Enter the underwriter's email address." if self._for_uw()
                                  else "Enter the billing team's email address." if self._for_billing()
                                  else "Enter the commercial team's email address." if self._for_commercial()
+                                 else "Enter the endorsement team's email address." if self._for_endorsements()
                                  else "Enter the client's email address.", text_color=DANGER)
             self.to.focus_set()
             return
@@ -1269,12 +1367,16 @@ class EmailDialog(Panel):
 
         typed = {k: e for k, e in self.field_entries.items() if not k.endswith("_html")}   # the forms picker is not remembered
         once = set(nsf_notice.KEYS) - {"insurer", "policy_number"} if self.template.file == NSF_TEMPLATE else set()
+        if self.template.file == ADD_CAR_TEMPLATE:
+            once = set(ADD_CAR_KEYS)
         self.saved_fields.update({k: e.get().strip() for k, e in typed.items() if e.get().strip() and k not in once})
         try:                # a policy number typed here is saved on the policy: type it once
             policy_ui.remember_policy_numbers(self.folder, {k: e.get() for k, e in typed.items()})
         except OSError:
             pass
-        if self._for_uw() or self._for_billing() or self._for_commercial():
+        if self._for_uw() or self._for_billing() or self._for_commercial() or self._for_endorsements():
+            if self._for_endorsements() and to.lower() != self.app.cfg.get("endorsement_email", ""):
+                config.update(self.app.cfg, endorsement_email=to.lower())
             if self._for_uw() and to.lower() != self.app.cfg.get("uw_email", ""):
                 config.update(self.app.cfg, uw_email=to.lower())
             if self._for_commercial() and to.lower() != self.app.cfg.get("commercial_email", ""):

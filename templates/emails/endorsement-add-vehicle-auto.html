@@ -1,0 +1,26 @@
+<!--
+name: Add a vehicle to an existing auto policy
+group: 6. Endorsement team
+order: 58
+to: endorsements
+subject: Endorsement - Add Vehicle - Policy #{auto_policy_number} - {CLIENT_NAME} - Effective {change_effective_date}
+fields: auto_policy_number = Auto policy number; insurer = Insurance company; change_effective_date = Effective date of the change; new_vehicle = New vehicle (year make model); new_vin = VIN; principal_driver = Principal driver; vehicle_use = Use and yearly km (e.g. Pleasure, 10,000 km); lienholder = Lienholder / leasing company (or None); new_premium = Premium on the new quote
+attach: New quote, ownership / bill of sale of the new vehicle
+-->
+<p>Hello,</p>
+<p>Please <b>add a vehicle</b> to the existing auto policy below, effective <b>{change_effective_date}</b>. The new quote is attached.</p>
+<ul>
+  <li><b>Insured:</b> {client_name}</li>
+  <li><b>Policy:</b> #{auto_policy_number} with {insurer}</li>
+</ul>
+<p><b>Vehicle to add</b></p>
+<ul>
+  <li><b>Vehicle:</b> {new_vehicle}</li>
+  <li><b>VIN:</b> {new_vin}</li>
+  <li><b>Principal driver:</b> {principal_driver}</li>
+  <li><b>Use:</b> {vehicle_use}</li>
+  <li><b>Lienholder / leasing:</b> {lienholder}</li>
+  <li><b>Premium on the new quote:</b> {new_premium}</li>
+</ul>
+<p>Please process the endorsement and send us the updated policy documents and pink cards. Let me know if you need anything else.</p>
+<p>Thank you,</p>

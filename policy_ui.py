@@ -56,6 +56,30 @@ def quote_for_policy(folder):
     return out
 
 
+def added_vehicle(folder):
+    """For the "add a vehicle" email: the newest quote's vehicles that are not on the saved policy yet.
+    {"file", "cars": [blank values], "change_effective_date", "new_premium"} - None without a quote.
+    The premium is only the policy's own insurer's (or the only one quoted). Reads PDFs: thread only."""
+    q = quote_for_policy(folder)
+    if not q:
+        return None
+    data = records.load(folder)
+    have = {(c.get("vin") or "").upper() for c in data["vehicles"]} - {""}
+    cars = [{"new_vehicle": " ".join(x for x in (c["year"], c["make"], c["model"]) if x), "new_vin": c["vin"],
+             "principal_driver": c["principal_driver"],
+             "vehicle_use": ", ".join(x for x in (c["use"], f"{int(c['km_year']):,} km" if c["km_year"].isdigit() else "")
+                                      if x)}
+            for c in q["vehicles"] if c["vin"].upper() not in have or not c["vin"]]
+    bound = records.bound_policy(data, "Auto")
+    first = ((bound or {}).get("insurer") or "").split()[:1]
+    offers = [c for c in q["carriers"] if c["premium"] and not c["declined"]]
+    mine = [c for c in offers if first and c["name"].lower().startswith(first[0].lower())]
+    offer = mine[0] if mine else offers[0] if len(offers) == 1 and not first else None
+    day = q.get("effective")
+    return {"file": q["file"], "cars": cars, "change_effective_date": _nice(day) if day else "",
+            "new_premium": f"${records.money(offer['premium']):,.2f} / year" if offer else ""}
+
+
 # ---------- carrier payment terms ----------
 def down_payment_rule(cfg, insurer):
     """The carrier's down payment rule from carriers.json (e.g. "2 months"), or ""."""
