@@ -12,6 +12,7 @@ Every step is logged to <install>\\_update\\update.log.
 """
 import ctypes
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -73,11 +74,31 @@ def check_for_update(timeout=20):
     latest = release.get("tag_name", "")
     if parse_version(latest) <= parse_version(__version__):
         return None
-    asset = next((a for a in release.get("assets", []) if a["name"] == ASSET_NAME), None)
-    if not asset:
+    assets = {a["name"]: a for a in release.get("assets", [])}
+    asset, digest = assets.get(ASSET_NAME), assets.get(ASSET_NAME + ".sha256")
+    if not asset or not digest:      # no checksum published = not offered (the zip can't be verified)
         return None
     return {"version": latest.lstrip("v"), "url": asset["browser_download_url"],
-            "notes": release.get("body") or ""}
+            "sha256_url": digest["browser_download_url"], "notes": release.get("body") or ""}
+
+
+def expected_sha256(url):
+    """The 64-hex SHA-256 published next to the zip (`<hash>  <name>` or just the hash)."""
+    req = urllib.request.Request(url, headers={"User-Agent": "ClientIntake"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        text = resp.read(4096).decode("ascii", "replace")
+    m = re.match(r"\s*([0-9a-fA-F]{64})\b", text)
+    if not m:
+        raise RuntimeError("The update's checksum file is not valid.")
+    return m.group(1).lower()
+
+
+def file_sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while chunk := f.read(1 << 20):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def _count_files(folder):
@@ -118,6 +139,18 @@ def download_and_install(update, progress=None):
                 raise
             time.sleep(2 * attempt)
     log(f"downloaded {zip_path.stat().st_size} bytes")
+
+    # check the zip against the published SHA-256 BEFORE opening it (a damaged or swapped download is never run)
+    if update.get("sha256_url"):
+        if file_sha256(zip_path) != expected_sha256(update["sha256_url"]):
+            zip_path.unlink(missing_ok=True)
+            log("checksum MISMATCH - update discarded")
+            raise RuntimeError("The downloaded update failed its checksum check, so it was not installed. Try again later.")
+        log("checksum ok")
+    elif not update["url"].startswith("file:"):
+        raise RuntimeError("The update has no checksum, so it was not installed.")
+    else:
+        log("installing from a local file (no checksum)")
 
     with zipfile.ZipFile(zip_path) as z:
         expected = sum(1 for i in z.infolist() if not i.is_dir() and "/_internal/" in i.filename)

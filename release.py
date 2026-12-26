@@ -3,6 +3,7 @@
 Run release.bat (or: python release.py 1.0.1). Uses your saved git login for GitHub.
 Installed apps see the new release next time they open and offer "Update now".
 """
+import hashlib
 import json
 import re
 import subprocess
@@ -77,7 +78,13 @@ def main():
         "body": notes or f"Client Intake {new}"})
     print("Uploading", ZIP.name, f"({ZIP.stat().st_size // 1_000_000} MB)...")
     upload = release["upload_url"].split("{")[0] + f"?name={ASSET_NAME}"
-    api("POST", upload, token, ZIP.read_bytes(), content_type="application/zip")
+    data = ZIP.read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    # checksum first: the app offers an update only when BOTH files exist, so it never sees a zip without one
+    api("POST", release["upload_url"].split("{")[0] + f"?name={ASSET_NAME}.sha256", token,
+        f"{digest}  {ASSET_NAME}\n".encode(), content_type="text/plain")
+    api("POST", upload, token, data, content_type="application/zip")
+    print("SHA-256:", digest)
     print(f"\nPublished {tag}: {release['html_url']}")
     print("Open apps will offer the update next time they start.")
 
