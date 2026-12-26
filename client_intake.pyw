@@ -2719,6 +2719,9 @@ class App(ctk.CTk):
             low = ctk.CTkLabel(tab, text=sub, font=font(12), text_color=MUTED, anchor="w", height=18,
                                cursor="hand2")
             low.grid(row=1, column=0, columnspan=2, sticky="w", padx=2 * SP, pady=(0, 1.25 * SP))
+            low.grid_remove()               # simpler: name + count only
+            top.grid_configure(pady=1.25 * SP)
+            count.grid_configure(pady=1.25 * SP)
             for w in (tab, top, count, low):
                 w.bind("<Button-1>", lambda e, s=i: self._pick_stage(s))
             self.stage_tabs.append((tab, top, count, low))
@@ -2729,6 +2732,8 @@ class App(ctk.CTk):
         self._use_set("Auto")
         self._pageset("Auto")           # Home / Tenant / Commercial pages are built the first time they are shown
         self._stage, self._stage_picked = 0, False
+        self._check_state = {}
+        self._steps_open = False          # the full step list is folded away: the next-step card is the guide
         self._details_showing = None
 
     def _set_key(self, kind):
@@ -2738,7 +2743,7 @@ class App(ctk.CTk):
     def _use_set(self, key):
         """Point the page attributes at one type's widgets (each type has its own steps and documents)."""
         ps = self._sets.setdefault(key, {"pages": [], "check_rows": {}, "doc_rows": {}, "docs_head": [],
-                                         "steps_head": [], "consent_btn": None, "doc_labels": []})
+                                         "steps_head": [], "consent_btn": None, "doc_labels": [], "steps_btns": []})
         self.stage_pages, self.check_rows, self.doc_rows = ps["pages"], ps["check_rows"], ps["doc_rows"]
         self.stage_docs_head, self.stage_steps_head = ps["docs_head"], ps["steps_head"]
         self.consent_btn, self.stage_doc_labels = ps["consent_btn"], ps["doc_labels"]
@@ -2800,6 +2805,10 @@ class App(ctk.CTk):
                 b.grid(row=0, column=len(row.winfo_children()) - 1, padx=(0, SP), pady=(0, SP / 2))
                 if text == "consent":
                     ps["consent_btn"] = b
+            if i < len(checklist.stages_for(key)) and ids:
+                sb = self.secondary_button(row, "All steps", self._toggle_steps, height=38, font=font(14), width=120)
+                sb.grid(row=0, column=len(row.winfo_children()) - 1, padx=(0, SP), pady=(0, SP / 2))
+                ps["steps_btns"].append(sb)
             row.bind("<Configure>", lambda e, r=row: self._wrap_buttons(r, e.width), add="+")
             head, box = self._list_box(page, row=1, title="Steps")
             ps["steps_head"].append(head)
@@ -2815,6 +2824,15 @@ class App(ctk.CTk):
                 ps["docs_head"].append(None)
         self._use_set(key)
         return ps
+
+    def _toggle_steps(self):
+        """Show / fold the full step list (folded by default)."""
+        self._steps_open = not self._steps_open
+        ps = self._sets.get(self._active_set) or {}
+        for h in ps.get("steps_head", []):
+            self._show(h.frame, self._steps_open and bool(self._check_state))
+        for b in ps.get("steps_btns", []):
+            self._set(b, text="Hide steps" if self._steps_open else "All steps")
 
     def _wrap_buttons(self, row, width):
         """A stage's buttons in as many rows as the width needs (the last one used to be cut off in a narrow window)."""
@@ -2866,11 +2884,11 @@ class App(ctk.CTk):
 
     def _toggle_card(self):
         """Fold the details card to its title bar (and back); remembered for next time."""
-        config.update(self.cfg, details_open=not self.cfg.get("details_open", True))
+        config.update(self.cfg, details_open=not self.cfg.get("details_open", False))
         self._apply_card_open()
 
     def _apply_card_open(self):
-        opened = self.cfg.get("details_open", True)
+        opened = self.cfg.get("details_open", False)
         self._show(self.card_body, opened)
         self._set(self.card_toggle, text="Hide" if opened else "Show")
 
@@ -3142,7 +3160,7 @@ class App(ctk.CTk):
             "docs": ctk.CTkButton(btns, text="See documents", command=lambda: self._pick_stage(0)),
         }
         for b in self.next_buttons.values():
-            b.configure(height=38, width=140, font=font(14, "bold"), fg_color=PRIMARY, hover_color=PRIMARY_HOVER)
+            b.configure(height=44, width=160, font=font(15, "bold"), fg_color=PRIMARY, hover_color=PRIMARY_HOVER)
         self.next_done = self.secondary_button(btns, "Mark done", lambda: self._next_id and self.set_step(self._next_id, "done"),
                                                width=116, height=38, font=font(14))
         self.next_na = self.secondary_button(btns, "Not applicable", lambda: self._next_id and self.set_step(self._next_id, "na"),
@@ -3185,13 +3203,13 @@ class App(ctk.CTk):
             chosen = i == self._stage
             self._set(tab, fg_color=RAISED if chosen else SURFACE_ALT, border_color=MUTED if chosen else SURFACE_ALT)
             self._show(self.stage_pages[i], chosen)
-            self._show(self.stage_steps_head[i].frame, auto_client)
+            self._show(self.stage_steps_head[i].frame, auto_client and self._steps_open)
             head = self.stage_docs_head[i]
             if head:
                 labels = [l for l in self.stage_doc_labels[i] if l in docs and l not in skip
                           and (shown is None or l in shown)]
                 got = sum(1 for l in labels if docs[l])
-                self._set(head, text=f"Documents   {got} of {len(labels)} received")
+                self._set(head, text=f"Documents   {got}/{len(labels)}")
 
         # next step card: only on the stage it belongs to
         show_card = auto_client and (nxt is None and self._stage == 2 or nxt is not None and self._stage == current)
@@ -3202,16 +3220,14 @@ class App(ctk.CTk):
             (sid, title, hint, auto, can_na, action), _, note = nxt
             self._set(self.next_card, fg_color=SURFACE_ALT)
             self._set(self.next_accent, fg_color=PRIMARY)
-            self._show(self.next_kicker, True)
-            self.next_title.grid_configure(pady=0)
-            self._set(self.next_title, font=font(18, "bold"), text_color=TEXT, text=title)
-            self._set(self.next_kicker, text=f"NEXT STEP   ·   {done} of {total} done", text_color=MUTED)
-            text = ((note + ".  ") if note else "") + hint
+            self._show(self.next_kicker, False)
+            self.next_title.grid_configure(pady=(1.5 * SP, 0))
+            self._set(self.next_title, font=font(22, "bold"), text_color=TEXT, text=f"{title}      {done}/{total}")
+            warn = bool(note and ("issing" in note or note.startswith(("Refer", "Waiting"))))
+            text = (note if warn else "") or ""           # the how-to sentence is gone: only warnings show
             if down_hint:                                # the carrier's own rule, from the notes
-                text = down_hint + "  " + text
-            self._set(self.next_hint, text=text,
-                      text_color=WARN if note and ("issing" in note or note.startswith(("Refer", "Waiting")))
-                      else MUTED)
+                text = (down_hint + "  " + text).strip()
+            self._set(self.next_hint, text=text, text_color=WARN)
             self._show(self.next_hint, bool(text))
             if action:
                 if action == "property":
@@ -3406,7 +3422,7 @@ class App(ctk.CTk):
             b["filled"] = []                                  # said once
             self._row_cache.pop(folder, None)
             self.refresh_soon(100)           # the list line ("no phone / email") follows
-        hidden = {"dln": kind in ("Home", "Tenant", "Commercial"), "birth": kind == "Commercial"}
+        hidden = {"dln": True, "birth": True}    # licence / birth: in "Details to copy" and Edit
         for key, label in self.contact_labels.items():
             value = info.get(key) or ""
             self._contact_copy[key] = (client_card.mdy(value) if key == "birth" else value)   # what a click copies
