@@ -1884,7 +1884,7 @@ class App(ctk.CTk):
         """A broker signed in / out / edited their profile: show who it is."""
         name = self.cfg.get("current_broker") or ""
         if getattr(self, "broker_btn", None) is not None:
-            self.broker_btn.configure(text="👤   " + (name or "Sign in"))
+            self.broker_btn.configure(text=name or "Sign in")
         if getattr(self, "setup_bar", None) is not None:
             self.refresh_setup_bar()
 
@@ -1967,7 +1967,7 @@ class App(ctk.CTk):
         root = self.clients_root
         if self.cfg.get("sample_prev_root") is not None:
             self.root_label.configure(text="Sample clients - not your real files", text_color=DANGER)
-            self.sample_btn.pack(side="bottom", fill="x", padx=2 * SP, pady=(0, SP))
+            self.sample_btn.pack(side="right", padx=(0, SP))
         else:
             self.root_label.configure(text=shorten_path(root) if root else "No Clients folder set", text_color=MUTED)
             self.sample_btn.pack_forget()
@@ -1975,6 +1975,7 @@ class App(ctk.CTk):
         for row in self.rows.values():      # rebuilt with the current Text size
             row.destroy()
         self.rows.clear()
+        self._shown_order = []
         self.refresh_list()
         self._wait_for_root() if root and not root.exists() else None
         self.tracker_changed()
@@ -1994,7 +1995,7 @@ class App(ctk.CTk):
 
     def update_updates_badge(self):
         n = company_updates.unreviewed_count()
-        self.updates_btn.configure(text="📬   Updates" + (f"   ({n})" if n else ""),
+        self.updates_btn.configure(text="Updates" + (f"  ({n})" if n else ""),
                                    text_color=PRIMARY if n else MUTED)
 
     def _updates_tick(self):
@@ -2024,48 +2025,42 @@ class App(ctk.CTk):
 
     # ---------- sidebar ----------
     def _build_topbar(self):
-        # LEFT SIDEBAR (replaces the old top bar): logo, the three views, then folder / broker / settings at the bottom.
-        # It is packed first so it keeps the left edge; everything else (toast, update bar, views) fills the right.
-        side = self.sidebar = ctk.CTkFrame(self, width=232, fg_color=SURFACE, corner_radius=26)
-        side.pack(side="left", fill="y", padx=(2 * SP, 0), pady=2 * SP)
-        side.pack_propagate(False)
-        logo = ctk.CTkFrame(side, fg_color="transparent")
-        logo.pack(fill="x", padx=2.5 * SP, pady=(3 * SP, 3 * SP))
-        ctk.CTkLabel(logo, text="🛡", font=font(30), text_color=PRIMARY, height=40).pack(anchor="w")
-        ctk.CTkLabel(logo, text="Client Intake", font=font(22, "bold"), text_color=TEXT, anchor="w").pack(anchor="w")
-        ctk.CTkLabel(logo, text=f"v{__version__}", font=font(12), text_color=MUTED, anchor="w").pack(anchor="w")
+        # TOP BAR: logo, the views, Updates, then broker / Settings on the right.
+        bar = self.topbar = ctk.CTkFrame(self, fg_color=SURFACE, corner_radius=26, height=64)
+        bar.pack(fill="x", padx=2 * SP, pady=(2 * SP, SP))
+        logo = ctk.CTkFrame(bar, fg_color="transparent")
+        logo.pack(side="left", padx=(2.5 * SP, 3 * SP), pady=SP)
+        ctk.CTkLabel(logo, text="🛡", font=font(26), text_color=PRIMARY, height=36).pack(side="left", padx=(0, SP))
+        titles = ctk.CTkFrame(logo, fg_color="transparent")
+        titles.pack(side="left")
+        ctk.CTkLabel(titles, text="Client Intake", font=font(18, "bold"), text_color=TEXT, anchor="w", height=22).pack(anchor="w")
+        self.root_label = ctk.CTkLabel(titles, text=shorten_path(self.cfg["clients_root"], 34) if self.cfg["clients_root"] else "No Clients folder set",
+                                       font=font(11), text_color=MUTED, height=14, anchor="w")
+        self.root_label.pack(anchor="w")
         self.view_var = tk.StringVar(value="Clients")
         self.nav_buttons = {}
-        for name, icon in (("Clients", "👥"), ("Tracker", "📅"), ("Rules", "📖")):
-            nb = ctk.CTkButton(side, text=f"{icon}   {name}", anchor="w", height=48, corner_radius=24, font=font(16, "bold"),
+        for name in ("Clients", "Tracker", "Rules"):
+            nb = ctk.CTkButton(bar, text=name, height=40, width=90, corner_radius=20, font=font(15, "bold"),
                                fg_color="transparent", hover_color=SURFACE_ALT, text_color=MUTED,
                                command=lambda n=name: (self.view_var.set(n), self.show_view(n)))
-            nb.pack(fill="x", padx=2 * SP, pady=2)
+            nb.pack(side="left", padx=2)
             self.nav_buttons[name] = nb
-        self.view_var.trace_add("write", lambda *a: self._paint_nav())
-        self._paint_nav()
-        # company updates learned from the broker's own emails (badge = not yet reviewed)
-        self.updates_btn = ctk.CTkButton(side, text="📬   Updates", anchor="w", height=48, corner_radius=24, font=font(16, "bold"),
+        self.updates_btn = ctk.CTkButton(bar, text="Updates", height=40, width=100, corner_radius=20, font=font(15, "bold"),
                                          fg_color="transparent", hover_color=SURFACE_ALT, text_color=MUTED,
                                          command=lambda: None if self.locked() else updates_ui.UpdatesPage(self))
-        self.updates_btn.pack(fill="x", padx=2 * SP, pady=2)
-        self.update_updates_badge()
-        # bottom of the sidebar (packed from the bottom up: Settings is the lowest)
-        self.secondary_button(side, "⚙   Settings", lambda: None if self.locked() else SettingsDialog(self), height=42) \
-            .pack(side="bottom", fill="x", padx=2 * SP, pady=(0, 2 * SP))
-        self.broker_btn = self.secondary_button(side, "👤   " + (self.cfg.get("current_broker") or "Sign in"),
-                                                self.broker_menu, height=42)
-        self.broker_btn.pack(side="bottom", fill="x", padx=2 * SP, pady=(0, SP))
-        self.root_label = ctk.CTkLabel(side, text=shorten_path(self.cfg["clients_root"], 30) if self.cfg["clients_root"] else "No Clients folder set",
-                                       font=font(12), text_color=MUTED, height=18, wraplength=190, justify="left")
-        self.root_label.pack(side="bottom", padx=2 * SP, pady=(0, SP), anchor="w")
-        self.sample_btn = self.secondary_button(side, "Back to my Clients folder", self.leave_sample, height=38)
+        self.updates_btn.pack(side="left", padx=2)
+        self.view_var.trace_add("write", lambda *a: self._paint_nav())
+        self._paint_nav()
+        self.secondary_button(bar, "⚙", lambda: None if self.locked() else SettingsDialog(self), width=44, height=40) \
+            .pack(side="right", padx=(SP, 2.5 * SP))
+        self.broker_btn = self.secondary_button(bar, self.cfg.get("current_broker") or "Sign in", self.broker_menu,
+                                                width=140, height=40)
+        self.broker_btn.pack(side="right")
+        self.sample_btn = self.secondary_button(bar, "Back to my Clients folder", self.leave_sample, width=190, height=40)
         if self.cfg.get("sample_prev_root") is not None:
             self.root_label.configure(text="Sample clients - not your real files", text_color=DANGER)
-            self.sample_btn.pack(side="bottom", fill="x", padx=2 * SP, pady=(0, SP))
-        # a thin spacer at the top of the content area: toast / update bar / setup bar are packed after it
-        self.topbar = ctk.CTkFrame(self, fg_color="transparent", height=1)
-        self.topbar.pack(fill="x", pady=(SP, 0))
+            self.sample_btn.pack(side="right", padx=(0, SP))
+        self.update_updates_badge()
         self.tracker_win = None
         self.rules_view = None
 
@@ -2363,11 +2358,23 @@ class App(ctk.CTk):
                                                      command=lambda _: self.refresh_soon(0, reset_page=True, rescan=False))
         self.filter_buttons.grid(row=2, column=0, sticky="ew", padx=p, pady=(0, 2))
 
-        self.list_frame = ctk.CTkScrollableFrame(c, fg_color="transparent")
-        self.list_frame.grid(row=3, column=0, sticky="nsew", padx=SP, pady=(0, SP))
-        self.list_frame.grid_columnconfigure(0, weight=1)
-        self.empty_label = ctk.CTkLabel(self.list_frame, text="", font=font(13), text_color=MUTED, wraplength=300)
-        self.more_btn = self.secondary_button(self.list_frame, "Show more", self.show_more)
+        # the pipeline board: one column per stage (Intake / Quote / Policy), a card per client
+        board = self.board = ctk.CTkFrame(c, fg_color="transparent")
+        board.grid(row=3, column=0, sticky="nsew", padx=SP, pady=(0, SP))
+        board.grid_rowconfigure(1, weight=1)
+        self.board_cols, self.board_heads = [], []
+        for i, (name, _, _) in enumerate(checklist.STAGES):
+            board.grid_columnconfigure(i, weight=1, uniform="board")
+            head = ctk.CTkLabel(board, text=name, font=font(13, "bold"), text_color=MUTED, anchor="w")
+            head.grid(row=0, column=i, sticky="w", padx=(2 * SP, 0), pady=(0, SP / 2))
+            col = ctk.CTkScrollableFrame(board, fg_color=WARN_BG, corner_radius=18)
+            col.grid(row=1, column=i, sticky="nsew", padx=(0 if i == 0 else SP / 2, 0 if i == 2 else SP / 2))
+            col.grid_columnconfigure(0, weight=1)
+            self.board_heads.append(head)
+            self.board_cols.append(col)
+        self.list_frame = self.board_cols[0]
+        self.empty_label = ctk.CTkLabel(self.list_frame, text="", font=font(13), text_color=MUTED, wraplength=260)
+        self.more_btn = self.secondary_button(c, "Show more", self.show_more)
 
     # The list uses plain Tk widgets (much faster than CTk ones) and keeps its rows between
     # refreshes; a refresh only re-orders, shows or hides them. Rows are drawn in pages.
@@ -2377,12 +2384,21 @@ class App(ctk.CTk):
         """Pick the light or dark colour of a (light, dark) token for plain Tk widgets."""
         return pair[1] if ctk.get_appearance_mode() == "Dark" else pair[0]
 
-    def _make_row(self, folder):
-        row = tk.Frame(self.list_frame, cursor="hand2", bd=0, highlightthickness=0)
+    def _stage_col(self, folder):
+        """Which board column a client belongs in (from its list line: "2. Quote", "✓ Policy done"; unknown = Intake)."""
+        cached = self._row_cache.get(folder)
+        steps = cached[1][2] if cached else ""
+        if steps.startswith("✓"):
+            return 2
+        return min(2, int(steps[0]) - 1) if steps[:1].isdigit() else 0
+
+    def _make_row(self, folder, col=0):
+        row = tk.Frame(self.board_cols[col], cursor="hand2", bd=0, highlightthickness=1)
+        row.col = col
         # plain Tk fonts don't follow CTk scaling: size them by the Text size setting
         k = TEXT_SIZES.get(self.cfg.get("text_size") or "Large", 1.15)
         row.name = tk.Label(row, anchor="w", font=(FONT, round(11 * k), "bold"), cursor="hand2")
-        row.sub = tk.Label(row, anchor="w", font=(FONT, round(9.5 * k)), cursor="hand2")
+        row.sub = tk.Label(row, anchor="w", justify="left", wraplength=round(250 * k), font=(FONT, round(9.5 * k)), cursor="hand2")
         row.name.pack(fill="x", padx=round(14 * k), pady=(round(9 * k), 0))
         row.sub.pack(fill="x", padx=round(14 * k), pady=(round(2 * k), round(9 * k)))
         row.sub_text = None
@@ -2408,6 +2424,7 @@ class App(ctk.CTk):
             bg = self._c(SURFACE)
         for w in (row, row.name, row.sub):
             w.configure(bg=bg)
+        row.configure(highlightbackground=self._c(PRIMARY if folder == self.selected else BORDER))
         row.name.configure(fg=self._c(TEXT))
         row.sub.configure(fg=self._c(MUTED))
 
@@ -2487,7 +2504,11 @@ class App(ctk.CTk):
         self._row_pending.discard(folder)
         if result is not None:
             self._row_cache[folder] = (key, result)
-            self._paint_row_text(folder)
+            row = self.rows.get(folder)
+            if row is not None and row.col != self._stage_col(folder):
+                self.refresh_soon(0, rescan=False)               # its stage changed: move the card to the other column
+            else:
+                self._paint_row_text(folder)
 
     # ----- looking at the Clients folder
     def _scan_clients(self):
@@ -2575,12 +2596,14 @@ class App(ctk.CTk):
         """Draw the list from the last look at the Clients folder: filter, sort, show a page of rows."""
         root = self.clients_root
         if self._scan is None:
-            for f in self._shown_order:
+            for _, f in self._shown_order:
                 if f in self.rows:
                     self.rows[f].grid_forget()
             self._shown_order = []
             self.more_btn.grid_forget()
             self._set(self.count_label, text="")
+            for i, h in enumerate(self.board_heads):
+                self._set(h, text=checklist.STAGES[i][0])
             if self._scan_busy:
                 text = "Loading clients…"
             elif root:
@@ -2624,24 +2647,36 @@ class App(ctk.CTk):
             self.empty_label.grid(row=0, column=0, pady=4 * SP)
 
         page = shown[:self.list_limit]
+        cols = {f: self._stage_col(f) for f, _, _ in page}
         for folder, ftype, modified in page:
-            row = self.rows.get(folder) or self._make_row(folder)
+            row = self.rows.get(folder)
+            if row is not None and row.col != cols[folder]:      # the client moved to another stage
+                row.destroy()
+                self.rows.pop(folder)
+                row = None
+            row = row or self._make_row(folder, cols[folder])
             text = self._row_text(folder, ftype, modified)
             if row.sub_text != text:
                 row.sub.configure(text=text)
                 row.sub_text = text
         order = [f for f, _, _ in page]
-        if order != self._shown_order:           # re-place the rows only when the list itself changed
-            for f in self._shown_order:
+        sig = [(cols[f], f) for f in order]
+        if sig != self._shown_order:             # re-place the cards only when the board itself changed
+            for _, f in self._shown_order:
                 if f in self.rows:
                     self.rows[f].grid_forget()
-            for i, f in enumerate(order):
-                self.rows[f].grid(row=i + 1, column=0, sticky="ew", pady=1)
-            self._shown_order = order
+            counts = [0, 0, 0]
+            for c, f in sig:
+                self.rows[f].grid(row=counts[c] + 1, column=0, sticky="ew", pady=3, padx=2)
+                counts[c] += 1
+            self._shown_order = sig
+        counts = [sum(1 for c, _ in sig if c == i) for i in range(3)]
+        for i, h in enumerate(self.board_heads):
+            self._set(h, text=f"{checklist.STAGES[i][0]}   {counts[i]}")
         self.more_btn.grid_forget()
         if len(shown) > len(page):
             self.more_btn.configure(text=f"Show more ({len(shown) - len(page)} left)")
-            self.more_btn.grid(row=len(page) + 1, column=0, pady=SP)
+            self.more_btn.grid(row=4, column=0, pady=SP)
         self.row_buttons = {f: self.rows[f] for f in order}
         self._need_rows(page)
 
@@ -2731,7 +2766,7 @@ class App(ctk.CTk):
         title = ctk.CTkFrame(head, fg_color="transparent")
         title.grid(row=0, column=0, sticky="w")
         self.details_title = ctk.CTkLabel(title, text="", font=font(28, "bold"), text_color=TEXT, anchor="w")
-        self.back_btn = self.secondary_button(title, "←  Clients", self.close_client, width=104, height=36)
+        self.back_btn = self.secondary_button(title, "←  Board", self.close_client, width=104, height=36)
         self.back_btn.pack(side="left", padx=(0, 1.5 * SP))
         self.details_title.pack(side="left")
         self.details_type = ctk.CTkLabel(title, text="", font=font(12, "bold"), text_color=MUTED,
