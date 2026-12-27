@@ -72,6 +72,14 @@ DANGER = ("#B91C1C", "#F87171")
 WARN_BG = ("#F1F3F6", "#252D37")
 WARN = ("#B45309", "#FBBF24")           # amber: check this (red is kept for the one main action)
 WARN_SOFT = ("#FEF6E7", "#2E2717")
+WARM = ("#FFF4EC", "#241A14")              # client page: warm cream
+PEACH = ("#FFD9C2", "#4A2C1F")             # the next-step card
+PILL_BG = ("#FBE3D3", "#33241B")           # stage pills
+PILL_OK = (("#D6F2DD", "#1E3A27"), ("#1F7A3A", "#7BE0A0"))      # (fill, text): document received
+PILL_NO = (("#FFE3A8", "#4A3714"), ("#8A5A00", "#FFD479"))      # document missing
+ICONS = {"dash": "📥", "mvr": "📨", "review": "🔍", "uwcall": "📞", "payments": "💳", "consent": "📝",
+         "property": "🏠", "capp": "📄", "preview": "🔍", "pentry": "⌨", "ars": "🚗", "folder": "📁",
+         "email": "✉", "accept": "✅", "docs": "📎", "edit": "👤"}
 RAISED = ("#FFFFFF", "#2E3946")          # selected tab / segment
 
 # widget defaults (corners, borders, colours) that match the tokens above: templates/theme.json, see tools/make_theme.py
@@ -2615,6 +2623,7 @@ class App(ctk.CTk):
     # ---------- column 3: details (built once, then only updated) ----------
     def _build_details(self, parent):
         d = self.details = self.card(parent, row=0, column=1)
+        d.configure(fg_color=WARM, border_width=0, corner_radius=20)
         d.grid_rowconfigure(0, weight=1)
         d.grid_columnconfigure(0, weight=1)
         p = 3 * SP
@@ -2641,10 +2650,10 @@ class App(ctk.CTk):
         head.grid_columnconfigure(0, weight=1)
         title = ctk.CTkFrame(head, fg_color="transparent")
         title.grid(row=0, column=0, sticky="w")
-        self.details_title = ctk.CTkLabel(title, text="", font=font(22, "bold"), text_color=TEXT, anchor="w")
+        self.details_title = ctk.CTkLabel(title, text="", font=font(28, "bold"), text_color=TEXT, anchor="w")
         self.details_title.pack(side="left")
         self.details_type = ctk.CTkLabel(title, text="", font=font(12, "bold"), text_color=MUTED,
-                                         fg_color=SURFACE_ALT, corner_radius=6, height=24)
+                                         fg_color=PILL_BG, corner_radius=12, height=26)
         self.details_type.pack(side="left", padx=(1.5 * SP, 0))
         head_btns = ctk.CTkFrame(head, fg_color="transparent")
         head_btns.grid(row=0, column=1, sticky="e")
@@ -2707,8 +2716,8 @@ class App(ctk.CTk):
         strip.grid_columnconfigure((0, 1, 2), weight=1, uniform="stage")
         self.stage_tabs = []
         for i, (name, sub, _) in enumerate(checklist.STAGES):
-            tab = ctk.CTkFrame(strip, fg_color=SURFACE_ALT, corner_radius=10, border_width=2,
-                               border_color=SURFACE_ALT, cursor="hand2")
+            tab = ctk.CTkFrame(strip, fg_color=PILL_BG, corner_radius=24, border_width=2,
+                               border_color=PILL_BG, cursor="hand2")
             tab.grid(row=0, column=i, sticky="ew", padx=(0, SP if i < 2 else 0))
             top = ctk.CTkLabel(tab, text=f"{i + 1}   {name}", font=font(16, "bold"), text_color=TEXT, anchor="w",
                                height=24, cursor="hand2")
@@ -2727,6 +2736,11 @@ class App(ctk.CTk):
             self.stage_tabs.append((tab, top, count, low))
 
         self._build_next_card(body, row=3, padx=p)
+        # document pills: ✓ received / amber missing; a click opens the file or starts adding it
+        self.doc_pills = ctk.CTkFrame(body, fg_color="transparent", height=1)
+        self.doc_pills.grid(row=4, column=0, sticky="ew", padx=p, pady=(2 * SP, 0))
+        self._pills, self._pill_files, self._pill_vis, self._pill_sig = {}, {}, {}, None
+        self.doc_pills.bind("<Configure>", lambda e: self._layout_pills(e.width), add="+")
 
         self._sets = {}
         self._use_set("Auto")
@@ -2792,7 +2806,7 @@ class App(ctk.CTk):
         self.stage_doc_labels = ps["doc_labels"]
         for i, (name, _, ids) in enumerate(checklist.stages_for(key)):
             page = ctk.CTkFrame(body, fg_color="transparent")
-            page.grid(row=4, column=0, sticky="ew", padx=p, pady=(2 * SP, p))
+            page.grid(row=5, column=0, sticky="ew", padx=p, pady=(2 * SP, p))
             page.grid_columnconfigure(0, weight=1)
             page.grid_remove()
             self._visible[page] = False
@@ -2800,13 +2814,13 @@ class App(ctk.CTk):
             row = ctk.CTkFrame(page, fg_color="transparent")
             row.grid(row=0, column=0, sticky="ew")
             for text, cmd in tools[i]:
-                b = self.secondary_button(row, "Fill consent" if text == "consent" else text, cmd, height=38,
+                b = self.secondary_button(row, "Fill consent" if text == "consent" else text, cmd, height=38, corner_radius=19,
                                           font=font(14), width=150 if len(text) > 14 else 120)
                 b.grid(row=0, column=len(row.winfo_children()) - 1, padx=(0, SP), pady=(0, SP / 2))
                 if text == "consent":
                     ps["consent_btn"] = b
             if i < len(checklist.stages_for(key)) and ids:
-                sb = self.secondary_button(row, "All steps", self._toggle_steps, height=38, font=font(14), width=120)
+                sb = self.secondary_button(row, "More details", self._toggle_steps, height=38, corner_radius=19, font=font(14), width=130)
                 sb.grid(row=0, column=len(row.winfo_children()) - 1, padx=(0, SP), pady=(0, SP / 2))
                 ps["steps_btns"].append(sb)
             row.bind("<Configure>", lambda e, r=row: self._wrap_buttons(r, e.width), add="+")
@@ -2825,14 +2839,68 @@ class App(ctk.CTk):
         self._use_set(key)
         return ps
 
+    def _update_pills(self, docs, skip, shown):
+        here = self.stage_doc_labels[self._stage] if self.stage_doc_labels else ()     # this stage's documents
+        for label, files in docs.items():
+            b = self._pills.get(label)
+            if b is None:
+                b = self._pills[label] = ctk.CTkButton(self.doc_pills, text=label, height=40, corner_radius=20,
+                                                      font=font(14, "bold"), border_width=0,
+                                                      command=lambda l=label: self._pill_click(l))
+            self._pill_files[label] = files
+            self._pill_vis[label] = (label in here and label not in skip and (shown is None or label in shown))
+            (fill, text) = PILL_OK if files else PILL_NO
+            self._set(b, text=("✓  " if files else "") + label, fg_color=fill, hover_color=fill, text_color=text)
+        for label in self._pills:                                  # not this client's document
+            if label not in docs:
+                self._pill_vis[label] = False
+        self._pill_sig = None
+        self._layout_pills(self.doc_pills.winfo_width())
+
+    def _layout_pills(self, width):
+        if width < 50:
+            return
+        shown = [(l, b) for l, b in self._pills.items() if self._pill_vis.get(l)]
+        layout, x, r, c = [], 0, 0, 0
+        for l, b in shown:
+            w = b.winfo_reqwidth() + SP
+            if x + w > width - 2 * SP and x:
+                r, c, x = r + 1, 0, 0
+            layout.append((l, b, r, c))
+            x += w
+            c += 1
+        sig = (tuple((l, r, c) for l, _, r, c in layout), width // 40)
+        if sig == self._pill_sig:
+            return
+        self._pill_sig = sig
+        for l, b in self._pills.items():
+            if not self._pill_vis.get(l):
+                b.grid_remove()
+        for l, b, r, c in layout:
+            b.grid(row=r, column=c, padx=(0, SP), pady=(0, SP / 2))
+
+    def _pill_click(self, label):
+        files = self._pill_files.get(label)
+        if files:
+            for f in files:
+                os.startfile(f)
+            return
+        r = self.doc_rows.get(label)
+        add = r and r["buttons"].get("add")
+        if add:
+            add.invoke()
+
     def _toggle_steps(self):
         """Show / fold the full step list (folded by default)."""
         self._steps_open = not self._steps_open
         ps = self._sets.get(self._active_set) or {}
         for h in ps.get("steps_head", []):
             self._show(h.frame, self._steps_open and bool(self._check_state))
+        for h in ps.get("docs_head", []):
+            if h:
+                self._show(h.frame, self._steps_open)
         for b in ps.get("steps_btns", []):
-            self._set(b, text="Hide steps" if self._steps_open else "All steps")
+            self._set(b, text="Hide details" if self._steps_open else "More details")
 
     def _wrap_buttons(self, row, width):
         """A stage's buttons in as many rows as the width needs (the last one used to be cut off in a narrow window)."""
@@ -3119,25 +3187,25 @@ class App(ctk.CTk):
 
     # ---------- next step card (Auto clients) ----------
     def _build_next_card(self, body, row, padx):
-        card = self.next_card = ctk.CTkFrame(body, fg_color=SURFACE_ALT, corner_radius=10, border_width=1,
-                                             border_color=BORDER)
+        card = self.next_card = ctk.CTkFrame(body, fg_color=PEACH, corner_radius=28, border_width=0)
         card.grid(row=row, column=0, sticky="ew", padx=padx, pady=(2.5 * SP, 0))
         card.grid_columnconfigure(1, weight=1)
         self.next_accent = ctk.CTkFrame(card, width=5, height=10, fg_color=PRIMARY, corner_radius=3)
         self.next_accent.grid(row=0, column=0, rowspan=4, sticky="ns", padx=(SP, 0), pady=1.5 * SP)
-        self.next_kicker = ctk.CTkLabel(card, text="NEXT STEP", font=font(12, "bold"), text_color=MUTED, height=18)
-        self.next_kicker.grid(row=0, column=1, sticky="w", padx=2 * SP, pady=(1.5 * SP, 0))
-        self.next_title = ctk.CTkLabel(card, text="", font=font(18, "bold"), text_color=TEXT, anchor="w",
-                                       justify="left", wraplength=620)
-        self.next_title.grid(row=1, column=1, sticky="w", padx=2 * SP)
-        self.next_hint = ctk.CTkLabel(card, text="", font=font(14), text_color=MUTED, anchor="w", justify="left",
+        self.next_accent.grid_remove()
+        self.next_kicker = ctk.CTkLabel(card, text="", font=font(40), text_color=PRIMARY, height=56)   # the icon
+        self.next_kicker.grid(row=0, column=1, padx=2 * SP, pady=(2 * SP, 0))
+        self.next_title = ctk.CTkLabel(card, text="", font=font(22, "bold"), text_color=TEXT, anchor="center",
+                                       justify="center", wraplength=620)
+        self.next_title.grid(row=1, column=1, padx=2 * SP)
+        self.next_hint = ctk.CTkLabel(card, text="", font=font(14), text_color=MUTED, anchor="center", justify="center",
                                       wraplength=620)
-        self.next_hint.grid(row=2, column=1, sticky="w", padx=2 * SP, pady=(2, 0))
+        self.next_hint.grid(row=2, column=1, padx=2 * SP, pady=(2, 0))
         # wrap to the card's real width (CTk wraplength is in unscaled pixels)
         card.bind("<Configure>", lambda e: [w.configure(wraplength=max(200, self._descale(e.width) - 6 * SP))
                                             for w in (self.next_title, self.next_hint)], add="+")
         btns = self.next_btns = ctk.CTkFrame(card, fg_color="transparent")
-        btns.grid(row=3, column=1, sticky="w", padx=2 * SP, pady=(SP, 1.5 * SP))
+        btns.grid(row=3, column=1, padx=2 * SP, pady=(SP, 2.5 * SP))
         sel = self._sel
         self.next_buttons = {
             "edit": ctk.CTkButton(btns, text="Edit client", command=sel(lambda f: ClientDialog(self, f))),
@@ -3160,11 +3228,11 @@ class App(ctk.CTk):
             "docs": ctk.CTkButton(btns, text="See documents", command=lambda: self._pick_stage(0)),
         }
         for b in self.next_buttons.values():
-            b.configure(height=44, width=160, font=font(15, "bold"), fg_color=PRIMARY, hover_color=PRIMARY_HOVER)
+            b.configure(height=50, width=190, corner_radius=25, font=font(16, "bold"), fg_color=PRIMARY, hover_color=PRIMARY_HOVER)
         self.next_done = self.secondary_button(btns, "Mark done", lambda: self._next_id and self.set_step(self._next_id, "done"),
-                                               width=116, height=38, font=font(14))
+                                               width=116, height=44, corner_radius=22, font=font(14))
         self.next_na = self.secondary_button(btns, "Not applicable", lambda: self._next_id and self.set_step(self._next_id, "na"),
-                                             width=130, height=38, font=font(14))
+                                             width=130, height=44, corner_radius=22, font=font(14))
         self._next_id = None
 
     def _render_stages(self, folder, kind, docs, skip, rows, by_hand, down_hint="", shown=None):
@@ -3201,9 +3269,11 @@ class App(ctk.CTk):
                       text_color=SUCCESS if complete else TEXT if i == current or not auto_client else MUTED)
             self._set(count, text=progress)
             chosen = i == self._stage
-            self._set(tab, fg_color=RAISED if chosen else SURFACE_ALT, border_color=MUTED if chosen else SURFACE_ALT)
+            self._set(tab, fg_color=RAISED if chosen else PILL_BG, border_color=PRIMARY if chosen else PILL_BG)
             self._show(self.stage_pages[i], chosen)
             self._show(self.stage_steps_head[i].frame, auto_client and self._steps_open)
+            if self.stage_docs_head[i]:
+                self._show(self.stage_docs_head[i].frame, self._steps_open)
             head = self.stage_docs_head[i]
             if head:
                 labels = [l for l in self.stage_doc_labels[i] if l in docs and l not in skip
@@ -3218,11 +3288,12 @@ class App(ctk.CTk):
         wanted = []                  # the buttons on the card: [(widget, padx)]
         if show_card and nxt:
             (sid, title, hint, auto, can_na, action), _, note = nxt
-            self._set(self.next_card, fg_color=SURFACE_ALT)
+            self._set(self.next_card, fg_color=PEACH)
             self._set(self.next_accent, fg_color=PRIMARY)
-            self._show(self.next_kicker, False)
-            self.next_title.grid_configure(pady=(1.5 * SP, 0))
-            self._set(self.next_title, font=font(22, "bold"), text_color=TEXT, text=f"{title}      {done}/{total}")
+            self._show(self.next_kicker, True)
+            self._set(self.next_kicker, text=ICONS.get(action, "👉"))
+            self.next_title.grid_configure(pady=(0, 0))
+            self._set(self.next_title, font=font(22, "bold"), text_color=TEXT, text=title)
             warn = bool(note and ("issing" in note or note.startswith(("Refer", "Waiting"))))
             text = (note if warn else "") or ""           # the how-to sentence is gone: only warnings show
             if down_hint:                                # the carrier's own rule, from the notes
@@ -3238,12 +3309,13 @@ class App(ctk.CTk):
                 wanted.append((self.next_done, (0, SP)))
             if can_na:
                 wanted.append((self.next_na, 0))
-            self.next_hint.grid_configure(pady=(2, 0) if wanted else (2, 1.5 * SP))
+            self.next_hint.grid_configure(pady=(2, 0) if wanted else (2, 2.5 * SP))
         elif show_card:
             self._set(self.next_card, fg_color=SUCCESS_BG)
             self._set(self.next_accent, fg_color=SUCCESS)
             # one short line instead of a big card
-            self._show(self.next_kicker, False)
+            self._show(self.next_kicker, True)
+            self._set(self.next_kicker, text="🎉")
             self._show(self.next_hint, False)
             waiting = [by_id[s][0][1] for s in waiting_ids if s in by_id and by_id[s][1] == "todo"]
             missing = len(needed) - have
@@ -3251,7 +3323,7 @@ class App(ctk.CTk):
                 f"  ·  waiting for: {', '.join(waiting).lower()}" if waiting else
                 f"  ·  {missing} document{'s' if missing > 1 else ''} missing" if missing else ""),
                 font=font(16, "bold"), text_color=SUCCESS)
-            self.next_title.grid_configure(pady=(1.5 * SP, 0 if missing else 1.5 * SP))
+            self.next_title.grid_configure(pady=(0, SP if missing else 2.5 * SP))
             if missing:
                 wanted.append((self.next_buttons["docs"], 0))
         if wanted != self._next_packed:                   # re-pack the card's buttons only when they change
@@ -3281,6 +3353,7 @@ class App(ctk.CTk):
             self._set(r["note"], text=warn)
             self._show(r["note"], bool(warn))
         self._render_people_steps()
+        self._update_pills(docs, skip, shown)
 
     def _render_people_steps(self):
         """A household: under the DASH and MVR steps, one line per person (done / missing), clickable when missing."""
