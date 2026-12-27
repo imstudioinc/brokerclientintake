@@ -55,23 +55,23 @@ import updater
 from version import __version__
 
 # ---------- Design tokens (light, dark) ----------
-BG = ("#F3F5F8", "#0F1419")
-SURFACE = ("#FFFFFF", "#1A2027")
-SURFACE_ALT = ("#F8FAFC", "#202832")
-BORDER = ("#E2E6EB", "#2C3540")
-TEXT = ("#111827", "#E6EAF0")
-MUTED = ("#5B6472", "#9AA4B2")
-PRIMARY = ("#C8102E", "#D42A44")
-PRIMARY_HOVER = ("#A50D26", "#B5213A")
-ACCENT = ("#2563EB", "#3B82F6")         # ticks, switches, selected tabs: red is kept for the one main action
-ACCENT_HOVER = ("#1D4ED8", "#2F6FDB")
-SELECTED = ("#FDECEF", "#3A1F26")
-SUCCESS = ("#15803D", "#4ADE80")
-SUCCESS_BG = ("#E8F5EC", "#16291D")
+BG = ("#FBEEE3", "#1C1410")
+SURFACE = ("#FFF8F2", "#2A1E17")
+SURFACE_ALT = ("#FFEFE3", "#33251C")
+BORDER = ("#F0D9C8", "#4A372B")
+TEXT = ("#3B2A20", "#F3E6DC")
+MUTED = ("#8C6F5B", "#C2A894")
+PRIMARY = ("#E0452B", "#EE5C42")
+PRIMARY_HOVER = ("#C23A22", "#D44D35")
+ACCENT = ("#D9622B", "#F08A5D")         # ticks, switches, selected tabs: red is kept for the one main action
+ACCENT_HOVER = ("#BF5322", "#E07A4C")
+SELECTED = ("#FFE0CC", "#4A2C1F")
+SUCCESS = ("#1F7A3A", "#7BE0A0")
+SUCCESS_BG = ("#D6F2DD", "#1E3A27")
 DANGER = ("#B91C1C", "#F87171")
-WARN_BG = ("#F1F3F6", "#252D37")
-WARN = ("#B45309", "#FBBF24")           # amber: check this (red is kept for the one main action)
-WARN_SOFT = ("#FEF6E7", "#2E2717")
+WARN_BG = ("#F5E6DA", "#33251C")
+WARN = ("#8A5A00", "#FFD479")           # amber: check this (red is kept for the one main action)
+WARN_SOFT = ("#FFE9B8", "#4A3714")
 WARM = ("#FFF4EC", "#241A14")              # client page: warm cream
 PEACH = ("#FFD9C2", "#4A2C1F")             # the next-step card
 PILL_BG = ("#FBE3D3", "#33241B")           # stage pills
@@ -80,7 +80,7 @@ PILL_NO = (("#FFE3A8", "#4A3714"), ("#8A5A00", "#FFD479"))      # document missi
 ICONS = {"dash": "📥", "mvr": "📨", "review": "🔍", "uwcall": "📞", "payments": "💳", "consent": "📝",
          "property": "🏠", "capp": "📄", "preview": "🔍", "pentry": "⌨", "ars": "🚗", "folder": "📁",
          "email": "✉", "accept": "✅", "docs": "📎", "edit": "👤"}
-RAISED = ("#FFFFFF", "#2E3946")          # selected tab / segment
+RAISED = ("#FFFFFF", "#4A372B")          # selected tab / segment
 
 # widget defaults (corners, borders, colours) that match the tokens above: templates/theme.json, see tools/make_theme.py
 _THEME = Path(__file__).parent / "templates" / "theme.json"
@@ -1800,12 +1800,12 @@ class App(ctk.CTk):
         return Path(self.cfg["clients_root"]) if self.cfg["clients_root"] else None
 
     def card(self, parent, **grid):
-        c = ctk.CTkFrame(parent, fg_color=SURFACE, corner_radius=12, border_width=1, border_color=BORDER)
+        c = ctk.CTkFrame(parent, fg_color=SURFACE, corner_radius=22, border_width=0)
         c.grid(sticky="nsew", **grid)
         return c
 
     def secondary_button(self, parent, text, command, **kw):
-        kw = {"height": 36, "font": font(13), **kw}
+        kw = {"height": 36, "font": font(13), "corner_radius": 18, **kw}
         return ctk.CTkButton(parent, text=text, command=command,
                              fg_color="transparent", border_width=1, border_color=BORDER,
                              text_color=TEXT, hover_color=SURFACE_ALT, **kw)
@@ -2623,7 +2623,7 @@ class App(ctk.CTk):
     # ---------- column 3: details (built once, then only updated) ----------
     def _build_details(self, parent):
         d = self.details = self.card(parent, row=0, column=1)
-        d.configure(fg_color=WARM, border_width=0, corner_radius=20)
+        d.configure(fg_color=WARM, border_width=0, corner_radius=24)
         d.grid_rowconfigure(0, weight=1)
         d.grid_columnconfigure(0, weight=1)
         p = 3 * SP
