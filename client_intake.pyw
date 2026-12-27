@@ -1773,13 +1773,16 @@ class App(ctk.CTk):
         self._build_topbar()
         self._build_setup_bar()
         body = self.clients_view = ctk.CTkFrame(self, fg_color="transparent")
-        body.pack(fill="both", expand=True, padx=3 * SP, pady=(0, 3 * SP))
-        body.grid_columnconfigure(0, weight=1, minsize=340, uniform="cols")   # client list
-        body.grid_columnconfigure(1, weight=2, minsize=520, uniform="cols")   # selected client
+        body.pack(fill="both", expand=True, padx=2 * SP, pady=(0, 2 * SP))
+        body.grid_columnconfigure(0, weight=1)        # client list (whole width until a client is opened)
+        body.grid_columnconfigure(1, weight=0)        # the opened client (whole width, list hidden)
         body.grid_rowconfigure(0, weight=1)
 
         self._build_client_list(body)
         self._build_details(body)
+        self._clients_mode = None
+        self._layout_clients(False)
+        body.bind("<Configure>", lambda e: self._center_details(e.width), add="+")
 
         self.bind("<Control-n>", lambda e: self.new_client())
         self.bind("<Control-t>", lambda e: self.show_view("Tracker" if self.view_var.get() == "Clients" else "Clients"))
@@ -1878,7 +1881,7 @@ class App(ctk.CTk):
         """A broker signed in / out / edited their profile: show who it is."""
         name = self.cfg.get("current_broker") or ""
         if getattr(self, "broker_btn", None) is not None:
-            self.broker_btn.configure(text=name or "Sign in")
+            self.broker_btn.configure(text="👤   " + (name or "Sign in"))
         if getattr(self, "setup_bar", None) is not None:
             self.refresh_setup_bar()
 
@@ -1961,7 +1964,7 @@ class App(ctk.CTk):
         root = self.clients_root
         if self.cfg.get("sample_prev_root") is not None:
             self.root_label.configure(text="Sample clients - not your real files", text_color=DANGER)
-            self.sample_btn.pack(side="right", padx=(0, SP))
+            self.sample_btn.pack(side="bottom", fill="x", padx=2 * SP, pady=(0, SP))
         else:
             self.root_label.configure(text=shorten_path(root) if root else "No Clients folder set", text_color=MUTED)
             self.sample_btn.pack_forget()
@@ -1986,36 +1989,49 @@ class App(ctk.CTk):
         config.update(self.cfg, clients_root=prev, sample_prev_root=None)
         self.on_settings_changed()
 
-    # ---------- top bar ----------
+    def _paint_nav(self):
+        for name, nb in self.nav_buttons.items():
+            on = name == self.view_var.get()
+            nb.configure(fg_color=PEACH if on else "transparent", text_color=TEXT if on else MUTED)
+
+    # ---------- sidebar ----------
     def _build_topbar(self):
-        bar = self.topbar = ctk.CTkFrame(self, fg_color="transparent", height=64)
-        bar.pack(fill="x", padx=3 * SP, pady=(2 * SP, 2 * SP))
-        mark = ctk.CTkFrame(bar, width=10, height=28, corner_radius=3, fg_color=PRIMARY)
-        mark.pack(side="left", padx=(0, 1.5 * SP))
-        titles = ctk.CTkFrame(bar, fg_color="transparent")
-        titles.pack(side="left")
-        name_line = ctk.CTkFrame(titles, fg_color="transparent")
-        name_line.pack(anchor="w")
-        ctk.CTkLabel(name_line, text="Client Intake", font=font(20, "bold"), text_color=TEXT, height=26) \
-            .pack(side="left")
-        ctk.CTkLabel(name_line, text=f"  v{__version__}", font=font(12), text_color=MUTED, height=26) \
-            .pack(side="left", anchor="s")
-        self.root_label = ctk.CTkLabel(titles, text=shorten_path(self.cfg["clients_root"]) if self.cfg["clients_root"] else "No Clients folder set",
-                                       font=font(12), text_color=MUTED, height=18)
-        self.root_label.pack(anchor="w")
-        self.secondary_button(bar, "Settings", lambda: None if self.locked() else SettingsDialog(self), width=96) \
-            .pack(side="right")
-        self.broker_btn = self.secondary_button(bar, self.cfg.get("current_broker") or "Sign in", self.broker_menu,
-                                                width=150)
-        self.broker_btn.pack(side="right", padx=(0, SP))
-        # Clients | Tracker | Rules: three views in this one window
+        # LEFT SIDEBAR (replaces the old top bar): logo, the three views, then folder / broker / settings at the bottom.
+        # It is packed first so it keeps the left edge; everything else (toast, update bar, views) fills the right.
+        side = self.sidebar = ctk.CTkFrame(self, width=232, fg_color=SURFACE, corner_radius=26)
+        side.pack(side="left", fill="y", padx=(2 * SP, 0), pady=2 * SP)
+        side.pack_propagate(False)
+        logo = ctk.CTkFrame(side, fg_color="transparent")
+        logo.pack(fill="x", padx=2.5 * SP, pady=(3 * SP, 3 * SP))
+        ctk.CTkLabel(logo, text="🛡", font=font(30), text_color=PRIMARY, height=40).pack(anchor="w")
+        ctk.CTkLabel(logo, text="Client Intake", font=font(22, "bold"), text_color=TEXT, anchor="w").pack(anchor="w")
+        ctk.CTkLabel(logo, text=f"v{__version__}", font=font(12), text_color=MUTED, anchor="w").pack(anchor="w")
         self.view_var = tk.StringVar(value="Clients")
-        ui_kit.NavTabs(bar, values=["Clients", "Tracker", "Rules"], variable=self.view_var, font=font(15, "bold"),
-                       command=self.show_view).pack(side="right", padx=(0, 2 * SP))
-        self.sample_btn = self.secondary_button(bar, "Back to my Clients folder", self.leave_sample, width=190)
+        self.nav_buttons = {}
+        for name, icon in (("Clients", "👥"), ("Tracker", "📅"), ("Rules", "📖")):
+            nb = ctk.CTkButton(side, text=f"{icon}   {name}", anchor="w", height=48, corner_radius=24, font=font(16, "bold"),
+                               fg_color="transparent", hover_color=SURFACE_ALT, text_color=MUTED,
+                               command=lambda n=name: (self.view_var.set(n), self.show_view(n)))
+            nb.pack(fill="x", padx=2 * SP, pady=2)
+            self.nav_buttons[name] = nb
+        self.view_var.trace_add("write", lambda *a: self._paint_nav())
+        self._paint_nav()
+        # bottom of the sidebar (packed from the bottom up: Settings is the lowest)
+        self.secondary_button(side, "⚙   Settings", lambda: None if self.locked() else SettingsDialog(self), height=42) \
+            .pack(side="bottom", fill="x", padx=2 * SP, pady=(0, 2 * SP))
+        self.broker_btn = self.secondary_button(side, "👤   " + (self.cfg.get("current_broker") or "Sign in"),
+                                                self.broker_menu, height=42)
+        self.broker_btn.pack(side="bottom", fill="x", padx=2 * SP, pady=(0, SP))
+        self.root_label = ctk.CTkLabel(side, text=shorten_path(self.cfg["clients_root"], 30) if self.cfg["clients_root"] else "No Clients folder set",
+                                       font=font(12), text_color=MUTED, height=18, wraplength=190, justify="left")
+        self.root_label.pack(side="bottom", padx=2 * SP, pady=(0, SP), anchor="w")
+        self.sample_btn = self.secondary_button(side, "Back to my Clients folder", self.leave_sample, height=38)
         if self.cfg.get("sample_prev_root") is not None:
             self.root_label.configure(text="Sample clients - not your real files", text_color=DANGER)
-            self.sample_btn.pack(side="right", padx=(0, SP))
+            self.sample_btn.pack(side="bottom", fill="x", padx=2 * SP, pady=(0, SP))
+        # a thin spacer at the top of the content area: toast / update bar / setup bar are packed after it
+        self.topbar = ctk.CTkFrame(self, fg_color="transparent", height=1)
+        self.topbar.pack(fill="x", pady=(SP, 0))
         self.tracker_win = None
         self.rules_view = None
 
@@ -2288,7 +2304,7 @@ class App(ctk.CTk):
 
     # ---------- column 2: client list ----------
     def _build_client_list(self, parent):
-        c = self.card(parent, row=0, column=0, padx=(0, 2 * SP))
+        c = self.list_card = self.card(parent, row=0, column=0)
         c.grid_columnconfigure(0, weight=1)
         c.grid_rowconfigure(3, weight=1)
         p = 2 * SP
@@ -2611,6 +2627,36 @@ class App(ctk.CTk):
         self.list_limit += self.PAGE
         self._render()
 
+    def _layout_clients(self, detail):
+        """Two screens in one view: the client list across the whole width, or one client across the whole width
+        (with a Back button). Everything that opens / closes a client goes through show_details, so it lands here."""
+        if self._clients_mode == detail:
+            return
+        self._clients_mode = detail
+        body = self.clients_view
+        if detail:
+            self.list_card.grid_remove()
+            body.grid_columnconfigure(0, weight=0)
+            body.grid_columnconfigure(1, weight=1)
+            self.details.grid()
+            self._center_details(body.winfo_width())
+        else:
+            self.details.grid_remove()
+            body.grid_columnconfigure(0, weight=1)
+            body.grid_columnconfigure(1, weight=0)
+            self.list_card.grid()
+
+    def _center_details(self, width):
+        """A client page is easier to read at about 1000 px: spare width becomes margin on both sides."""
+        if self._clients_mode:
+            m = max(0, (width - 1000) // 2)
+            self.details.grid_configure(padx=(self._descale(m), self._descale(m)))
+
+    def close_client(self):
+        previous, self.selected = self.selected, None
+        self._paint_row(previous)
+        self.show_details(None)
+
     def select(self, folder):
         previous = self.selected
         if folder != previous:
@@ -2651,6 +2697,8 @@ class App(ctk.CTk):
         title = ctk.CTkFrame(head, fg_color="transparent")
         title.grid(row=0, column=0, sticky="w")
         self.details_title = ctk.CTkLabel(title, text="", font=font(28, "bold"), text_color=TEXT, anchor="w")
+        self.back_btn = self.secondary_button(title, "←  Clients", self.close_client, width=104, height=36)
+        self.back_btn.pack(side="left", padx=(0, 1.5 * SP))
         self.details_title.pack(side="left")
         self.details_type = ctk.CTkLabel(title, text="", font=font(12, "bold"), text_color=MUTED,
                                          fg_color=PILL_BG, corner_radius=12, height=26)
@@ -3451,6 +3499,7 @@ class App(ctk.CTk):
     def show_details(self, folder, fresh=False):
         """Show a client. The page is drawn at once from the last reading of the client's files (if there is
         one); the files are read again in a thread and the page is updated when that is done."""
+        self._layout_clients(bool(folder and folder in self.client_type_of))
         if not folder or folder not in self.client_type_of:
             self._shown_folder, self._shown_stamp = None, None
             if self._details_showing != "empty":
