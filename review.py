@@ -297,6 +297,13 @@ def checks(data, mvr_class=None):
                     add(status, f"{c['name']}: {msg}")
         for v in q["vehicles"]:
             add_vehicle_checks(v, today, add)
+        # what the broker's own company emails said lately about these carriers (kept on this computer)
+        try:
+            import company_updates
+            for u in company_updates.for_review([c["name"] for c in q["carriers"]], ["Auto"]):
+                add("warn" if u["category"] == "Carrier" else "info", "Recent update - " + company_updates.comment(u))
+        except Exception:
+            pass                       # a missing / damaged updates file must never break the review
     return out
 
 

@@ -51,6 +51,8 @@ import records
 import rules_ui
 import eligibility_ui
 import tracker_ui
+import company_updates
+import updates_ui
 import updater
 from version import __version__
 
@@ -1791,6 +1793,7 @@ class App(ctk.CTk):
         self.bind("<FocusIn>", self._on_focus)
 
         self.after(100, self._startup)
+        self.after(6000, self._updates_tick)
         self.after(700, self._prewarm)
 
     # ---------- helpers ----------
@@ -1989,6 +1992,31 @@ class App(ctk.CTk):
         config.update(self.cfg, clients_root=prev, sample_prev_root=None)
         self.on_settings_changed()
 
+    def update_updates_badge(self):
+        n = company_updates.unreviewed_count()
+        self.updates_btn.configure(text="📬   Updates" + (f"   ({n})" if n else ""),
+                                   text_color=PRIMARY if n else MUTED)
+
+    def _updates_tick(self):
+        """Every 30 minutes while the app is open: read the broker's chosen mail folder / saved-emails folder."""
+        self.after(30 * 60 * 1000, self._updates_tick)
+        if not self.cfg.get("updates_auto", True) or not (self.cfg.get("updates_folder") or self.cfg.get("updates_files_dir")):
+            return
+
+        def work():
+            try:
+                new, _ = company_updates.sync(self.cfg, launch=False)      # never starts Outlook by itself
+            except Exception:
+                return
+            self.ui(self._updates_synced, new)
+        threading.Thread(target=work, daemon=True).start()
+
+    def _updates_synced(self, new):
+        self.update_updates_badge()
+        if new:
+            self.show_toast(f"📬 {new} new company update{'s' if new != 1 else ''}", "Open",
+                            lambda: updates_ui.UpdatesPage(self), ok=True)
+
     def _paint_nav(self):
         for name, nb in self.nav_buttons.items():
             on = name == self.view_var.get()
@@ -2016,6 +2044,12 @@ class App(ctk.CTk):
             self.nav_buttons[name] = nb
         self.view_var.trace_add("write", lambda *a: self._paint_nav())
         self._paint_nav()
+        # company updates learned from the broker's own emails (badge = not yet reviewed)
+        self.updates_btn = ctk.CTkButton(side, text="📬   Updates", anchor="w", height=48, corner_radius=24, font=font(16, "bold"),
+                                         fg_color="transparent", hover_color=SURFACE_ALT, text_color=MUTED,
+                                         command=lambda: None if self.locked() else updates_ui.UpdatesPage(self))
+        self.updates_btn.pack(fill="x", padx=2 * SP, pady=2)
+        self.update_updates_badge()
         # bottom of the sidebar (packed from the bottom up: Settings is the lowest)
         self.secondary_button(side, "⚙   Settings", lambda: None if self.locked() else SettingsDialog(self), height=42) \
             .pack(side="bottom", fill="x", padx=2 * SP, pady=(0, 2 * SP))
