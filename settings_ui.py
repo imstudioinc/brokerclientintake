@@ -30,7 +30,7 @@ def _card(parent, ui, title=None, row=0):
             .grid(row=row, column=0, sticky="w", padx=ui.SP, pady=(2 * ui.SP, ui.SP / 2))
     card = ctk.CTkFrame(parent, fg_color=ui.SURFACE, corner_radius=12, border_width=1, border_color=ui.BORDER)
     card.grid(row=row + 1, column=0, sticky="ew", padx=ui.SP)
-    card.grid_columnconfigure(0, weight=1, minsize=700)
+    card.grid_columnconfigure(0, weight=1, minsize=560)
     return card
 
 
@@ -42,7 +42,7 @@ def _setting(card, ui, index, title, help_text, build):
         ctk.CTkFrame(card, height=1, fg_color=ui.BORDER).grid(row=base, column=0, sticky="ew", padx=2 * ui.SP)
     ctk.CTkLabel(card, text=title, font=ui.font(14, "bold"), text_color=ui.TEXT, anchor="w")         .grid(row=base + 1, column=0, sticky="w", padx=2 * ui.SP, pady=(1.5 * ui.SP, 0))
     ctk.CTkLabel(card, text=help_text, font=ui.font(12), text_color=ui.MUTED, anchor="w", justify="left",
-                 wraplength=680).grid(row=base + 2, column=0, sticky="w", padx=2 * ui.SP, pady=(2, ui.SP))
+                 wraplength=450).grid(row=base + 2, column=0, sticky="w", padx=2 * ui.SP, pady=(2, ui.SP))
     box = ctk.CTkFrame(card, fg_color="transparent")
     box.grid(row=base + 3, column=0, sticky="ew", padx=2 * ui.SP, pady=(0, 1.5 * ui.SP))
     box.grid_columnconfigure(0, weight=1)
@@ -71,15 +71,30 @@ class SettingsDialog(Panel):
         self.types_var = tk.StringVar(value=app.cfg.get("client_types", ""))
         self.autosave_var = tk.BooleanVar(value=app.cfg.get("mvr_autosave", True))
 
-        scroll = ctk.CTkScrollableFrame(self, fg_color="transparent")
-        scroll.grid(row=0, column=0, sticky="nsew")
+        body = ctk.CTkFrame(self, fg_color="transparent")
+        body.grid(row=0, column=0, sticky="nsew")
+        body.grid_columnconfigure(1, weight=1)
+        body.grid_rowconfigure(0, weight=1)
+        rail = ctk.CTkFrame(body, fg_color="transparent", width=190)       # categories on the left, one at a time
+        rail.grid(row=0, column=0, sticky="ns", padx=(2 * ui.SP, ui.SP), pady=ui.SP)
+        scroll = ctk.CTkScrollableFrame(body, fg_color="transparent")
+        scroll.grid(row=0, column=1, sticky="nsew")
         scroll.grid_columnconfigure(0, weight=1)
-        page = ctk.CTkFrame(scroll, fg_color="transparent")
-        page.grid(row=0, column=0, sticky="n")           # one readable column, not stretched across a wide window
-        page.grid_columnconfigure(0, weight=1)
+        self._secs, self._rail = {}, {}
+
+        def section(name):
+            f = ctk.CTkFrame(scroll, fg_color="transparent")
+            f.grid_columnconfigure(0, weight=1)
+            self._secs[name] = f
+            b = ctk.CTkButton(rail, text=name, height=38, anchor="w", corner_radius=8, font=ui.font(14, "bold"),
+                              fg_color="transparent", hover_color=ui.SURFACE_ALT, text_color=ui.MUTED, width=180,
+                              command=lambda: self.show_section(name))
+            b.pack(fill="x", pady=1)
+            self._rail[name] = b
+            return f
 
         # ---- you
-        c = _card(page, ui, "You", 0)
+        c = _card(section("You"), ui, None, 0)
         broker = brokers.current(app.cfg)
         _setting(c, ui, 0, "Your broker profile",
                  "Your name, branch number and email signature. They fill in forms and emails for you. Each broker has "
@@ -90,7 +105,7 @@ class SettingsDialog(Panel):
                  lambda f: self.row_buttons(f, "", [("Open the setup guide", self.open_guide)]))
 
         # ---- files
-        c = _card(page, ui, "Your files", 2)
+        c = _card(section("Your files"), ui, None, 0)
         _setting(c, ui, 0, "Clients folder",
                  "The folder that holds all your clients (inside it: Auto, Home, Tenant, Commercial). Usually on the "
                  "shared drive. Choose it once.",
@@ -101,7 +116,7 @@ class SettingsDialog(Panel):
                                          progress_color=ui.ACCENT).grid(row=0, column=0, sticky="w"))
 
         # ---- email
-        c = _card(page, ui, "Email", 4)
+        c = _card(section("Email"), ui, None, 0)
         _setting(c, ui, 0, "Email program",
                  "Which Outlook the app uses to make email drafts. Not sure? Pick New Outlook; if drafts do not open, try "
                  "Classic Outlook.",
@@ -117,7 +132,7 @@ class SettingsDialog(Panel):
                  lambda f: self.row_buttons(f, "", [("Edit signature…", lambda: ui.SignatureDialog(self, app))]))
 
         # ---- look
-        c = _card(page, ui, "How the app looks", 6)
+        c = _card(section("Look and feel"), ui, None, 0)
         _setting(c, ui, 0, "Appearance", "Light, dark, or follow Windows.",
                  lambda f: ui_kit.Segmented(f, values=["System", "Light", "Dark"], variable=self.mode_var,
                                                   font=ui.font(13), height=34).grid(row=0, column=0, sticky="w"))
@@ -129,7 +144,7 @@ class SettingsDialog(Panel):
                                                   font=ui.font(13), height=34).grid(row=0, column=0, sticky="w"))
 
         # ---- advanced
-        c = _card(page, ui, "Advanced", 8)
+        c = _card(section("Advanced"), ui, None, 0)
         _setting(c, ui, 0, "Client types",
                  "The sub-folders inside the Clients folder, separated by commas. Leave as it is unless your folders are "
                  "named differently.",
@@ -144,7 +159,7 @@ class SettingsDialog(Panel):
         _setting(c, ui, 2, "Sample clients",
                  "Fills the app with made-up clients so you can try it. Your real clients are not touched.",
                  lambda f: self.row_buttons(f, "", [(text, cmd)]))
-        ctk.CTkFrame(page, fg_color="transparent", height=2 * ui.SP).grid(row=20, column=0)
+        self.show_section("You")
 
         # ---- Save / Cancel stay in view
         bar = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=0, border_width=0)
@@ -156,6 +171,13 @@ class SettingsDialog(Panel):
                       hover_color=ui.PRIMARY_HOVER, command=self.save).pack(side="right")
         app.secondary_button(inner, "Cancel", self.destroy, width=100, height=40).pack(side="right", padx=ui.SP)
         self.bind("<Escape>", lambda e: self.destroy())
+
+    def show_section(self, name):
+        for n, f in self._secs.items():
+            f.grid_remove()
+            self._rail[n].configure(fg_color=self.ui.SELECTED if n == name else "transparent",
+                                    text_color=self.ui.ACCENT if n == name else self.ui.MUTED)
+        self._secs[name].grid(row=0, column=0, sticky="ew", padx=self.ui.SP)
 
     # ----- small builders
     def row_buttons(self, frame, text, buttons):
