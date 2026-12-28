@@ -1,13 +1,14 @@
 """Company updates learned from the broker's OWN work emails (carrier bulletins, regulation changes, head-office notes).
 
 Privacy rules (the app is used by the whole company, each broker on their own computer):
-- Only the signed-in broker's own mailbox is ever opened (the default Outlook store of this Windows user, never a
-  shared or someone else's mailbox), and only ONE folder the broker chose, or .eml / .txt files they dropped in a
-  folder, or text they pasted. Read-only: nothing is moved, marked read, deleted or sent.
+- The app NEVER connects to Outlook or any mailbox. It only reads what the broker hands it: .eml / .txt files they
+  picked or saved into a folder, or text they pasted. Nothing is live, nothing runs by itself, and nothing is read until
+  the broker presses a button.
+- An .eml is only accepted when it was sent to or from the broker's own email address (profile / signature email), so
+  a folder that holds someone else's mail is ignored. No address in the profile = no .eml is read.
 - What is kept is a short summary + a 700-character excerpt, in %APPDATA%\\ClientIntake\\company_updates.json on this
   computer. Never in the repo, never on the shared drive, never uploaded. (No online / paid AI: emails are sorted by
   keyword and carrier name.)
-Classic Outlook is needed to read a folder (New Outlook has no automation); with New Outlook, drop .eml files instead.
 """
 import datetime
 import email
@@ -172,82 +173,7 @@ def _merge(new_items):
     return len(added)
 
 
-# ---------- sources ----------
-class OutlookNotReady(Exception):
-    pass
-
-
-_NEW_OUTLOOK = ("Reading a mailbox folder needs Classic Outlook (New Outlook has no automation). "
-                "With New Outlook, drag the update emails to a folder on your computer (they save as .eml files) "
-                "and choose that folder here instead.")
-
-
-def _namespace(launch):
-    try:
-        import win32com.client
-        app = win32com.client.Dispatch("Outlook.Application") if launch else win32com.client.GetActiveObject("Outlook.Application")
-        return app.GetNamespace("MAPI")
-    except Exception as e:
-        raise OutlookNotReady(_NEW_OUTLOOK if launch else "Outlook is not open.") from e
-
-
-def _own_root(ns):
-    """The root of THIS user's own default mailbox (not shared mailboxes, not other accounts)."""
-    return ns.GetDefaultFolder(6).Parent      # 6 = Inbox; its parent is the mailbox root
-
-
-def list_folders(max_depth=3):
-    """['Inbox', 'Inbox\\Updates', ...] in the user's own mailbox."""
-    import pythoncom
-    pythoncom.CoInitialize()
-    try:
-        root = _own_root(_namespace(True))
-        out = []
-
-        def walk(folder, prefix, depth):
-            for f in folder.Folders:
-                path = prefix + f.Name
-                out.append(path)
-                if depth < max_depth:
-                    walk(f, path + "\\", depth + 1)
-        walk(root, "", 1)
-        return out
-    finally:
-        pythoncom.CoUninitialize()
-
-
-def read_outlook(cfg, folder_path, days=120, limit=300, launch=False):
-    """Items of one folder of the user's own mailbox (read-only). Returns the number of NEW updates saved."""
-    import pythoncom
-    pythoncom.CoInitialize()
-    try:
-        ns = _namespace(launch)
-        folder = _own_root(ns)
-        for part in [p for p in folder_path.split("\\") if p]:
-            folder = folder.Folders[part]
-        items = folder.Items
-        items.Sort("[ReceivedTime]", True)
-        cutoff = datetime.datetime.now() - datetime.timedelta(days=days)
-        found = []
-        for n, item in enumerate(items):
-            if n >= limit:
-                break
-            try:
-                if item.Class != 43:                    # mail items only
-                    continue
-                received = item.ReceivedTime
-                when = datetime.datetime(received.year, received.month, received.day, received.hour, received.minute)
-                if when < cutoff:
-                    break
-                found.append(_make_item("outlook:" + str(item.EntryID), item.Subject, item.SenderName,
-                                        when.isoformat(timespec="minutes"), item.Body or "", "Outlook", cfg))
-            except Exception:
-                continue                                 # one unreadable item must not stop the rest
-        return _merge(found)
-    finally:
-        pythoncom.CoUninitialize()
-
-
+# ---------- sources: files the broker saves or picks, or text pasted (the app never opens Outlook) ----------
 def read_files(cfg, folder, limit=300):
     """.eml and .txt files in a folder the broker chose (the first line of a .txt is the subject)."""
     found = []
@@ -259,14 +185,36 @@ def read_files(cfg, folder, limit=300):
     return read_paths(cfg, files)
 
 
+SKIPPED = {"n": 0}
+
+
+def own_address(cfg):
+    return (cfg.get("sig_email") or "").strip().lower()
+
+
+def _is_mine(msg, cfg):
+    """True when the email was sent to / from the signed-in broker's own address."""
+    me = own_address(cfg)
+    if not me:
+        return False
+    for h in ("to", "cc", "from", "delivered-to", "x-original-to"):
+        if me in str(msg.get(h) or "").lower():
+            return True
+    return False
+
+
 def read_paths(cfg, files):
     """Read these .eml / .txt files (picked one by one, or from the chosen folder). Returns the number of new updates."""
     found = []
+    SKIPPED["n"] = 0
     for p in map(Path, files):
         try:
             when = datetime.datetime.fromtimestamp(p.stat().st_mtime).isoformat(timespec="minutes")
             if p.suffix.lower() == ".eml":
                 msg = email.message_from_binary_file(open(p, "rb"), policy=email.policy.default)
+                if not _is_mine(msg, cfg):
+                    SKIPPED["n"] += 1
+                    continue
                 part = msg.get_body(("plain", "html"))
                 body = part.get_content() if part else ""
                 if part is not None and part.get_content_type() == "text/html":
@@ -346,25 +294,19 @@ def add_pasted(cfg, text):
     return _merge([_make_item("paste:" + text[:200] + now, subject, "", now, body or subject, "Pasted", cfg)])
 
 
-def sync(cfg, launch=False):
-    """Read every source the broker set up. Returns (new updates, message)."""
-    new, problems = 0, []
-    folder, files = cfg.get("updates_folder"), cfg.get("updates_files_dir")
-    if not folder and not files:
-        return 0, "No source chosen yet."
-    if folder:
-        try:
-            new += read_outlook(cfg, folder, launch=launch)
-        except OutlookNotReady as e:
-            problems.append(str(e))
-        except Exception as e:
-            problems.append(f"Outlook folder '{folder}' could not be read ({e.__class__.__name__}).")
-    if files:
-        try:
-            new += read_files(cfg, files)
-        except Exception as e:
-            problems.append(str(e))
-    return new, " ".join(problems)
+def sync(cfg):
+    """Read the saved-emails folder the broker chose (only when they press Read now). Returns (new updates, message)."""
+    files = cfg.get("updates_files_dir")
+    if not files:
+        return 0, "No saved-emails folder chosen yet."
+    if not own_address(cfg):
+        return 0, "Add your email address to your profile first: only emails sent to or from you are read."
+    try:
+        new = read_files(cfg, files)
+    except Exception as e:
+        return 0, str(e)
+    msg = f"{SKIPPED['n']} email(s) skipped: not sent to or from you." if SKIPPED["n"] else ""
+    return new, msg
 
 
 # ---------- using what was learned ----------

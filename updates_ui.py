@@ -1,8 +1,8 @@
-"""Company updates page: what the app learned from the broker's OWN emails (see company_updates.py for the privacy rules).
+"""Company updates page: what the app learned from the emails the broker handed it (see company_updates.py for the privacy rules).
 
-Sources (set once, per computer): one folder of the broker's own Outlook mailbox (Classic Outlook), and / or a folder of
-saved .eml / .txt emails (works with New Outlook), and a box to paste one email. The app re-reads them by itself while
-it is open. Each update shows its category, carriers, topics, effective date and a two-line summary.
+The app never connects to Outlook. The broker adds emails by picking saved .eml / .txt files (Add emails), reading a folder
+of saved emails when they press the button, or pasting one. An .eml counts only if it was sent to or from the broker's own
+address. Each update shows its category, carriers, topics, effective date and a two-line summary, and can be applied.
 """
 import datetime
 import sys
@@ -40,43 +40,38 @@ class UpdatesPage(Panel):
         src = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=10, border_width=1, border_color=ui.BORDER)
         src.grid(row=0, column=0, rowspan=3, sticky="new", padx=(SP, SP), pady=(0, SP))
         src.grid_columnconfigure(0, weight=1)
-        ctk.CTkLabel(src, text="Sources", font=ui.font(16, "bold"), text_color=ui.TEXT, anchor="w") \
+        ctk.CTkLabel(src, text="Your emails", font=ui.font(16, "bold"), text_color=ui.TEXT, anchor="w") \
             .grid(row=0, column=0, columnspan=2, sticky="w", padx=2 * SP, pady=(2 * SP, 0))
-        ctk.CTkLabel(src, text="Learned from your own emails, on this computer only. Read-only: nothing is moved, "
-                               "deleted or sent, and nobody else's mailbox is opened.", font=ui.font(12), text_color=ui.MUTED,
+        ctk.CTkLabel(src, text="Private. The app never connects to Outlook or any mailbox. It only reads the emails "
+                               "YOU save or pick here, and only when you press a button. An email is used only if it was "
+                               "sent to or from your own address.", font=ui.font(12), text_color=ui.MUTED,
                      justify="left", anchor="w", wraplength=270).grid(row=1, column=0, columnspan=2, sticky="w",
                                                                       padx=2 * SP, pady=(SP / 2, SP))
-        ctk.CTkLabel(src, text="Outlook folder", font=ui.font(13, "bold"), text_color=ui.TEXT).grid(
-            row=2, column=0, columnspan=2, sticky="w", padx=2 * SP)
-        self.folder_label = ctk.CTkLabel(src, text="", font=ui.font(13), text_color=ui.TEXT, anchor="w", wraplength=170,
-                                         justify="left")
-        self.folder_label.grid(row=3, column=0, sticky="w", padx=(2 * SP, 0))
-        self.folder_menu = ctk.CTkOptionMenu(src, values=["…"], width=270, height=34, font=ui.font(13),
-                                             command=self.pick_folder)
-        self.find_btn = app.secondary_button(src, "Choose…", self.find_folders, width=84)
-        self.find_btn.grid(row=3, column=1, padx=(SP, 2 * SP), pady=(0, SP))
-        ctk.CTkLabel(src, text="Saved emails folder", font=ui.font(13, "bold"), text_color=ui.TEXT).grid(
-            row=5, column=0, columnspan=2, sticky="w", padx=2 * SP)
-        self.files_label = ctk.CTkLabel(src, text="", font=ui.font(13), text_color=ui.TEXT, anchor="w", wraplength=170,
+        self.me_label = ctk.CTkLabel(src, text="", font=ui.font(13, "bold"), text_color=ui.TEXT, anchor="w", wraplength=270,
+                                     justify="left")
+        self.me_label.grid(row=2, column=0, columnspan=2, sticky="w", padx=2 * SP, pady=(0, SP))
+        ctk.CTkLabel(src, text="How to add emails", font=ui.font(13, "bold"), text_color=ui.TEXT).grid(
+            row=3, column=0, columnspan=2, sticky="w", padx=2 * SP)
+        ctk.CTkLabel(src, text="1. In Outlook, drag an email out onto the desktop or into a folder (or File, Save as).\n"
+                               "2. Press Add emails and pick the file(s).\n"
+                               "Or paste the text of an email (button on the right).", font=ui.font(12), text_color=ui.MUTED,
+                     justify="left", anchor="w", wraplength=270).grid(row=4, column=0, columnspan=2, sticky="w",
+                                                                      padx=2 * SP, pady=(2, SP))
+        ctk.CTkButton(src, text="Add emails…", height=40, corner_radius=8, font=ui.font(14, "bold"), fg_color=ui.PRIMARY,
+                      hover_color=ui.PRIMARY_HOVER, command=self.pick_emails) \
+            .grid(row=5, column=0, columnspan=2, sticky="ew", padx=2 * SP)
+        ctk.CTkLabel(src, text="Optional: a folder where you keep saved emails", font=ui.font(12), text_color=ui.MUTED,
+                     anchor="w", wraplength=270, justify="left").grid(row=6, column=0, columnspan=2, sticky="w",
+                                                                      padx=2 * SP, pady=(2 * SP, 0))
+        self.files_label = ctk.CTkLabel(src, text="", font=ui.font(12), text_color=ui.TEXT, anchor="w", wraplength=170,
                                         justify="left")
-        self.files_label.grid(row=6, column=0, sticky="w", padx=(2 * SP, 0))
-        app.secondary_button(src, "Choose…", self.pick_files_dir, width=84).grid(row=6, column=1, padx=(SP, 2 * SP), pady=(0, SP))
-        ctk.CTkLabel(src, text="New Outlook: drag an email from Outlook into the saved-emails folder (or File, Save as), "
-                               "or press Add emails.", font=ui.font(12), text_color=ui.MUTED, justify="left", anchor="w",
-                     wraplength=270).grid(row=7, column=0, columnspan=2, sticky="w", padx=2 * SP)
-        app.secondary_button(src, "Add emails…", self.pick_emails, height=34).grid(row=8, column=0, columnspan=2, sticky="ew",
-                                                                                  padx=2 * SP, pady=(SP / 2, 0))
-        bottom = ctk.CTkFrame(src, fg_color="transparent")
-        bottom.grid(row=9, column=0, columnspan=2, sticky="ew", padx=2 * SP, pady=(SP / 2, 2 * SP))
-        self.auto = ctk.CTkSwitch(bottom, text="Read by itself", font=ui.font(13), command=self.save_auto)
-        self.auto.pack(anchor="w")
-        if app.cfg.get("updates_auto", True):
-            self.auto.select()
-        self.status = ctk.CTkLabel(bottom, text="", font=ui.font(12), text_color=ui.MUTED, anchor="w")
-        self.status.pack(anchor="w", pady=(SP / 2, SP / 2))
-        self.read_btn = ctk.CTkButton(bottom, text="Read now", height=38, corner_radius=8, font=ui.font(14, "bold"),
-                                      fg_color=ui.PRIMARY, hover_color=ui.PRIMARY_HOVER, command=self.read_now)
-        self.read_btn.pack(fill="x")
+        self.files_label.grid(row=7, column=0, sticky="w", padx=(2 * SP, 0))
+        app.secondary_button(src, "Choose…", self.pick_files_dir, width=84).grid(row=7, column=1, padx=(SP, 2 * SP))
+        self.read_btn = app.secondary_button(src, "Read that folder now", self.read_now, height=34)
+        self.read_btn.grid(row=8, column=0, columnspan=2, sticky="ew", padx=2 * SP, pady=(SP, 0))
+        self.status = ctk.CTkLabel(src, text="", font=ui.font(12), text_color=ui.MUTED, anchor="w", wraplength=270,
+                                   justify="left")
+        self.status.grid(row=9, column=0, columnspan=2, sticky="w", padx=2 * SP, pady=(SP, 2 * SP))
 
         # ---- filters ----
         bar = ctk.CTkFrame(self, fg_color="transparent")
@@ -96,41 +91,15 @@ class UpdatesPage(Panel):
     # ---------- sources ----------
     def refresh_sources(self):
         cfg, ui = self.app.cfg, self.ui
-        self.folder_label.configure(text=cfg.get("updates_folder") or "Not chosen",
-                                    text_color=ui.TEXT if cfg.get("updates_folder") else ui.MUTED)
+        me = cu.own_address(cfg)
+        self.me_label.configure(text=f"Reading emails for: {me}" if me else
+                                "Your email address is not set. Add it to your profile (Settings, You): only emails sent to or from you are read.",
+                                text_color=ui.TEXT if me else ui.WARN)
         self.files_label.configure(text=cfg.get("updates_files_dir") or "Not chosen",
                                    text_color=ui.TEXT if cfg.get("updates_files_dir") else ui.MUTED)
         last = cu.load().get("last_sync")
-        self.status.configure(text=f"Last read {last.replace('T', ' ')}" if last else "", text_color=ui.MUTED)
-
-    def find_folders(self):
-        self.find_btn.configure(state="disabled", text="Looking…")
-
-        def work():
-            try:
-                folders, err = cu.list_folders(), ""
-            except Exception as e:
-                folders = []
-                err = str(e) if isinstance(e, cu.OutlookNotReady) else f"Outlook could not be opened ({e.__class__.__name__})."
-            self.app.ui(self._folders_found, folders, err)
-        threading.Thread(target=work, daemon=True).start()
-
-    def _folders_found(self, folders, err):
-        if not self.winfo_exists():
-            return
-        self.find_btn.configure(state="normal", text="Choose…")
-        if err or not folders:
-            self.status.configure(text=err or "No folders found.", text_color=self.ui.DANGER)
-            return
-        self.folder_menu.configure(values=folders)
-        self.folder_menu.set(self.app.cfg.get("updates_folder") or folders[0])
-        self.folder_menu.grid(row=4, column=0, columnspan=2, padx=self.ui.SP * 2, pady=(0, self.ui.SP))
-
-    def pick_folder(self, value):
-        config.update(self.app.cfg, updates_folder=value)
-        self.folder_menu.grid_remove()
-        self.refresh_sources()
-        self.read_now()
+        if not self.status.cget("text"):
+            self.status.configure(text=f"Last read {last.replace('T', ' ')}" if last else "", text_color=ui.MUTED)
 
     def pick_files_dir(self):
         d = filedialog.askdirectory(parent=self.app, title="Folder with saved update emails (.eml / .txt)")
@@ -138,9 +107,6 @@ class UpdatesPage(Panel):
             config.update(self.app.cfg, updates_files_dir=d)
             self.refresh_sources()
             self.read_now()
-
-    def save_auto(self):
-        config.update(self.app.cfg, updates_auto=bool(self.auto.get()))
 
     def read_now(self):
         if self.busy:
@@ -150,7 +116,7 @@ class UpdatesPage(Panel):
 
         def work():
             try:
-                new, msg = cu.sync(self.app.cfg, launch=True)
+                new, msg = cu.sync(self.app.cfg)
             except Exception as e:
                 new, msg = 0, f"Could not read ({e.__class__.__name__})."
             self.app.ui(self._read_done, new, msg)
@@ -161,7 +127,7 @@ class UpdatesPage(Panel):
         self.app.update_updates_badge()
         if not self.winfo_exists():
             return
-        self.read_btn.configure(state="normal", text="Read now")
+        self.read_btn.configure(state="normal", text="Read that folder now")
         self.refresh_sources()
         ui = self.ui
         if msg:
@@ -239,9 +205,9 @@ class UpdatesPage(Panel):
         btns.grid(row=4, column=0, sticky="w", padx=2 * SP, pady=(0, 1.5 * SP))
         done = item.get("reviewed")
         self.app.secondary_button(btns, "Reviewed ✓" if done else "Mark reviewed",
-                                  lambda i=item["id"], d=done: self._toggle(i, d), width=112, height=32).pack(side="left", padx=(0, SP))
+                                  lambda i=item["id"], d=done: self._toggle(i, d), width=104, height=32).pack(side="left", padx=(0, SP))
         applied = item.get("applied")
-        ctk.CTkButton(btns, text="Applied ✓  (undo)" if applied else "Apply to the app", width=138, height=32, corner_radius=8,
+        ctk.CTkButton(btns, text="Applied ✓  (undo)" if applied else "Apply to the app", width=132, height=32, corner_radius=8,
                       font=ui.font(13, "bold"), fg_color=ui.SUCCESS if applied else ui.PRIMARY,
                       hover_color=ui.SUCCESS if applied else ui.PRIMARY_HOVER, text_color=("#FFFFFF", "#0F1419"),
                       command=lambda i=item["id"], a=applied: self._apply(i, a)).pack(side="left", padx=(0, SP))
@@ -264,10 +230,17 @@ class UpdatesPage(Panel):
                                             filetypes=[("Saved emails", "*.eml *.txt")])
         if not paths:
             return
+        if not cu.own_address(self.app.cfg) and any(str(p).lower().endswith(".eml") for p in paths):
+            self.status.configure(text="Add your email address to your profile first: only emails sent to or from you are read.",
+                                  text_color=self.ui.DANGER)
+            return
         new = cu.read_paths(self.app.cfg, paths)
         self.app.update_updates_badge()
         self.draw()
-        self.status.configure(text=f"{new} new update{'s' if new != 1 else ''} from {len(paths)} file(s)", text_color=self.ui.SUCCESS)
+        skipped = cu.SKIPPED["n"]
+        self.status.configure(text=f"{new} new update{'s' if new != 1 else ''} from {len(paths)} file(s)"
+                                   + (f". {skipped} skipped: not sent to or from you." if skipped else ""),
+                              text_color=self.ui.SUCCESS if new else self.ui.MUTED)
 
     def _toggle(self, item_id, done):
         cu.set_reviewed(item_id, not done)

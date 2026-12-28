@@ -1794,7 +1794,6 @@ class App(ctk.CTk):
         self.bind("<FocusIn>", self._on_focus)
 
         self.after(100, self._startup)
-        self.after(6000, self._updates_tick)
         self.after(700, self._prewarm)
 
     # ---------- helpers ----------
@@ -2003,26 +2002,6 @@ class App(ctk.CTk):
     def open_updates(self):
         if not self.locked():
             updates_ui.UpdatesPage(self)
-
-    def _updates_tick(self):
-        """Every 30 minutes while the app is open: read the broker's chosen mail folder / saved-emails folder."""
-        self.after(30 * 60 * 1000, self._updates_tick)
-        if not self.cfg.get("updates_auto", True) or not (self.cfg.get("updates_folder") or self.cfg.get("updates_files_dir")):
-            return
-
-        def work():
-            try:
-                new, _ = company_updates.sync(self.cfg, launch=False)      # never starts Outlook by itself
-            except Exception:
-                return
-            self.ui(self._updates_synced, new)
-        threading.Thread(target=work, daemon=True).start()
-
-    def _updates_synced(self, new):
-        self.update_updates_badge()
-        if new:
-            self.show_toast(f"📬 {new} new company update{'s' if new != 1 else ''}", "Open",
-                            lambda: updates_ui.UpdatesPage(self), ok=True)
 
     def _paint_nav(self):
         for name, nb in self.nav_buttons.items():

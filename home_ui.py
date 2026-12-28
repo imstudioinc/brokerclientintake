@@ -155,7 +155,7 @@ class HomeView(ctk.CTkFrame):
         new = [i for i in items if not i.get("reviewed")]
         shown = (new or items)[:3]
         if not shown:
-            ctk.CTkLabel(self.updates_box, text="Nothing learned yet. Open Updates to choose your email folder.",
+            ctk.CTkLabel(self.updates_box, text="Nothing learned yet. Open Updates to add your emails.",
                          font=m.font(13), text_color=m.MUTED, wraplength=260, justify="left") \
                 .grid(row=0, column=0, sticky="w", padx=SP2(m), pady=m.SP)
             return
