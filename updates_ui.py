@@ -229,25 +229,25 @@ class UpdatesPage(Panel):
         tags = "  ·  ".join(filter(None, [when, ", ".join(item.get("carriers", [])), ", ".join(item.get("topics", []))]))
         ctk.CTkLabel(top, text="   " + tags, font=ui.font(13), text_color=ui.MUTED).pack(side="left")
         ctk.CTkLabel(card, text=item["subject"], font=ui.font(16, "bold"), text_color=ui.TEXT, anchor="w", justify="left",
-                     wraplength=520).grid(row=1, column=0, sticky="w", padx=2 * SP, pady=(SP / 2, 0))
+                     wraplength=390).grid(row=1, column=0, sticky="w", padx=2 * SP, pady=(SP / 2, 0))
         if item.get("effective"):
             ctk.CTkLabel(card, text=f"Effective {item['effective']}", font=ui.font(13, "bold"), text_color=ui.WARN,
                          anchor="w").grid(row=2, column=0, sticky="w", padx=2 * SP)
         ctk.CTkLabel(card, text=item.get("summary", ""), font=ui.font(14), text_color=ui.TEXT, anchor="w", justify="left",
-                     wraplength=520).grid(row=3, column=0, sticky="w", padx=2 * SP, pady=(2, SP))
+                     wraplength=390).grid(row=3, column=0, sticky="w", padx=2 * SP, pady=(2, SP))
         btns = ctk.CTkFrame(card, fg_color="transparent")
         btns.grid(row=4, column=0, sticky="w", padx=2 * SP, pady=(0, 1.5 * SP))
         done = item.get("reviewed")
         self.app.secondary_button(btns, "Reviewed ✓" if done else "Mark reviewed",
-                                  lambda i=item["id"], d=done: self._toggle(i, d), width=130, height=32).pack(side="left", padx=(0, SP))
+                                  lambda i=item["id"], d=done: self._toggle(i, d), width=112, height=32).pack(side="left", padx=(0, SP))
         applied = item.get("applied")
-        ctk.CTkButton(btns, text="Applied ✓  (undo)" if applied else "Apply to the app", width=150, height=32, corner_radius=8,
+        ctk.CTkButton(btns, text="Applied ✓  (undo)" if applied else "Apply to the app", width=138, height=32, corner_radius=8,
                       font=ui.font(13, "bold"), fg_color=ui.SUCCESS if applied else ui.PRIMARY,
                       hover_color=ui.SUCCESS if applied else ui.PRIMARY_HOVER, text_color=("#FFFFFF", "#0F1419"),
                       command=lambda i=item["id"], a=applied: self._apply(i, a)).pack(side="left", padx=(0, SP))
         self.app.secondary_button(btns, "Copy", lambda t=f"{item['subject']}\n{item.get('summary', '')}": self.app._copy_value(t),
-                                  width=70, height=32).pack(side="left", padx=(0, SP))
-        self.app.secondary_button(btns, "Remove", lambda i=item["id"]: self._remove(i), width=84, height=32).pack(side="left")
+                                  width=60, height=32).pack(side="left", padx=(0, SP))
+        self.app.secondary_button(btns, "Remove", lambda i=item["id"]: self._remove(i), width=60, height=32).pack(side="left")
 
     def _apply(self, item_id, applied):
         if applied:
