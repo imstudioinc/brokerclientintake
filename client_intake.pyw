@@ -53,6 +53,7 @@ import eligibility_ui
 import tracker_ui
 import company_updates
 import updates_ui
+import home_ui
 import updater
 from version import __version__
 
@@ -1837,6 +1838,7 @@ class App(ctk.CTk):
 
     def _after_signin(self):
         self._first_run()
+        self.show_view("Today")
         self.refresh_setup_bar()
         self.after(700, self._maybe_guide)
 
@@ -1995,8 +1997,12 @@ class App(ctk.CTk):
 
     def update_updates_badge(self):
         n = company_updates.unreviewed_count()
-        self.updates_btn.configure(text="Updates" + (f"  ({n})" if n else ""),
-                                   text_color=PRIMARY if n else MUTED)
+        self.updates_btn.configure(text="✉   Updates" + (f"   ({n})" if n else ""),
+                                   text_color=ACCENT if n else MUTED)
+
+    def open_updates(self):
+        if not self.locked():
+            updates_ui.UpdatesPage(self)
 
     def _updates_tick(self):
         """Every 30 minutes while the app is open: read the broker's chosen mail folder / saved-emails folder."""
@@ -2021,51 +2027,54 @@ class App(ctk.CTk):
     def _paint_nav(self):
         for name, nb in self.nav_buttons.items():
             on = name == self.view_var.get()
-            nb.configure(fg_color=PEACH if on else "transparent", text_color=TEXT if on else MUTED)
+            nb.configure(fg_color=SELECTED if on else "transparent", text_color=ACCENT if on else MUTED)
 
     # ---------- sidebar ----------
     def _build_topbar(self):
-        # TOP BAR: logo, the views, Updates, then broker / Settings on the right.
-        bar = self.topbar = ctk.CTkFrame(self, fg_color=SURFACE, corner_radius=0, height=64)
-        bar.pack(fill="x", pady=(0, 0))
-        self.topbar_rule = ctk.CTkFrame(self, fg_color=BORDER, height=1, corner_radius=0)
-        self.topbar_rule.pack(fill="x", pady=(0, SP))
-        logo = ctk.CTkFrame(bar, fg_color="transparent")
-        logo.pack(side="left", padx=(2.5 * SP, 3 * SP), pady=SP)
+        # LEFT MENU: logo, the views (Today / Clients / Tracker / Rules / Updates), then broker / Settings at the bottom.
+        side = self.sidebar = ctk.CTkFrame(self, fg_color=SURFACE, corner_radius=0, width=216, border_width=0)
+        side.pack(side="left", fill="y")
+        side.pack_propagate(False)
+        ctk.CTkFrame(self, fg_color=BORDER, width=1, corner_radius=0).pack(side="left", fill="y")
+        self.topbar = ctk.CTkFrame(self, fg_color="transparent", height=SP, corner_radius=0)   # anchor for banners
+        self.topbar.pack(fill="x")
+        logo = ctk.CTkFrame(side, fg_color="transparent")
+        logo.pack(fill="x", padx=2 * SP, pady=(2.5 * SP, 2 * SP))
         ctk.CTkLabel(logo, text="CI", font=font(14, "bold"), text_color="#FFFFFF", fg_color=PRIMARY, corner_radius=8,
                      width=36, height=36).pack(side="left", padx=(0, 1.5 * SP))
         titles = ctk.CTkFrame(logo, fg_color="transparent")
         titles.pack(side="left")
-        ctk.CTkLabel(titles, text="Client Intake", font=font(18, "bold"), text_color=TEXT, anchor="w", height=22).pack(anchor="w")
-        self.root_label = ctk.CTkLabel(titles, text=shorten_path(self.cfg["clients_root"], 34) if self.cfg["clients_root"] else "No Clients folder set",
+        ctk.CTkLabel(titles, text="Client Intake", font=font(17, "bold"), text_color=TEXT, anchor="w", height=22).pack(anchor="w")
+        self.root_label = ctk.CTkLabel(titles, text=shorten_path(self.cfg["clients_root"], 20) if self.cfg["clients_root"] else "No Clients folder set",
                                        font=font(11), text_color=MUTED, height=14, anchor="w")
         self.root_label.pack(anchor="w")
-        self.view_var = tk.StringVar(value="Clients")
+        self.view_var = tk.StringVar(value="Today")
         self.nav_buttons = {}
-        for name in ("Clients", "Tracker", "Rules"):
-            nb = ctk.CTkButton(bar, text=name, height=40, width=90, corner_radius=8, font=font(15, "bold"),
+        for name, glyph in (("Today", "◔"), ("Clients", "☰"), ("Tracker", "✓"), ("Rules", "§")):
+            nb = ctk.CTkButton(side, text=f"{glyph}   {name}", height=40, corner_radius=8, font=font(15, "bold"), anchor="w",
                                fg_color="transparent", hover_color=SURFACE_ALT, text_color=MUTED,
                                command=lambda n=name: (self.view_var.set(n), self.show_view(n)))
-            nb.pack(side="left", padx=2)
+            nb.pack(fill="x", padx=1.5 * SP, pady=1)
             self.nav_buttons[name] = nb
-        self.updates_btn = ctk.CTkButton(bar, text="Updates", height=40, width=100, corner_radius=8, font=font(15, "bold"),
+        self.updates_btn = ctk.CTkButton(side, text="✉   Updates", height=40, corner_radius=8, font=font(15, "bold"), anchor="w",
                                          fg_color="transparent", hover_color=SURFACE_ALT, text_color=MUTED,
-                                         command=lambda: None if self.locked() else updates_ui.UpdatesPage(self))
-        self.updates_btn.pack(side="left", padx=2)
+                                         command=self.open_updates)
+        self.updates_btn.pack(fill="x", padx=1.5 * SP, pady=1)
         self.view_var.trace_add("write", lambda *a: self._paint_nav())
         self._paint_nav()
-        self.secondary_button(bar, "⚙", lambda: None if self.locked() else SettingsDialog(self), width=44, height=40) \
-            .pack(side="right", padx=(SP, 2.5 * SP))
-        self.broker_btn = self.secondary_button(bar, self.cfg.get("current_broker") or "Sign in", self.broker_menu,
-                                                width=140, height=40)
-        self.broker_btn.pack(side="right")
-        self.sample_btn = self.secondary_button(bar, "Back to my Clients folder", self.leave_sample, width=190, height=40)
+        self.sample_btn = self.secondary_button(side, "Back to my Clients folder", self.leave_sample, height=34, font=font(12))
+        self.secondary_button(side, "⚙   Settings", lambda: None if self.locked() else SettingsDialog(self), height=38, anchor="w") \
+            .pack(side="bottom", fill="x", padx=1.5 * SP, pady=(SP / 2, 2 * SP))
+        self.broker_btn = self.secondary_button(side, self.cfg.get("current_broker") or "Sign in", self.broker_menu,
+                                                height=38, anchor="w")
+        self.broker_btn.pack(side="bottom", fill="x", padx=1.5 * SP)
         if self.cfg.get("sample_prev_root") is not None:
-            self.root_label.configure(text="Sample clients - not your real files", text_color=DANGER)
-            self.sample_btn.pack(side="right", padx=(0, SP))
+            self.root_label.configure(text="Sample clients", text_color=DANGER)
+            self.sample_btn.pack(side="bottom", fill="x", padx=1.5 * SP, pady=(0, SP))
         self.update_updates_badge()
         self.tracker_win = None
         self.rules_view = None
+        self.home_view = None
 
         # Shown only when a newer version is published
         # (its own full-width row under the top bar: inside the bar it was squeezed out by the tabs and buttons)
@@ -2167,7 +2176,7 @@ class App(ctk.CTk):
             return
         if not _from_panel:
             panel.close_all(self)        # an open page (New client, Review quote, ...) closes first
-        for view in (self.clients_view, self.tracker_win, self.rules_view):
+        for view in (self.clients_view, self.tracker_win, self.rules_view, self.home_view):
             if view:
                 view.pack_forget()
         if name == "Tracker":
@@ -2176,6 +2185,11 @@ class App(ctk.CTk):
             else:
                 self.tracker_win.load()
             view = self.tracker_win
+        elif name == "Today":
+            if not (self.home_view and self.home_view.winfo_exists()):
+                self.home_view = home_ui.HomeView(self, self)
+            self.home_view.load()
+            view = self.home_view
         elif name == "Rules":
             if not (self.rules_view and self.rules_view.winfo_exists()):
                 self.rules_view = rules_ui.RulesView(self, self)        # built on first use
@@ -2361,20 +2375,20 @@ class App(ctk.CTk):
                                                      command=lambda _: self.refresh_soon(0, reset_page=True, rescan=False))
         self.filter_buttons.grid(row=2, column=0, sticky="ew", padx=p, pady=(0, 2))
 
-        # the pipeline board: one column per stage (Intake / Quote / Policy), a card per client
+        # the client table: one row per client (name on the left, type / stage / documents on the right)
         board = self.board = ctk.CTkFrame(c, fg_color="transparent")
         board.grid(row=3, column=0, sticky="nsew", padx=SP, pady=(0, SP))
         board.grid_rowconfigure(1, weight=1)
-        self.board_cols, self.board_heads = [], []
-        for i, (name, _, _) in enumerate(checklist.STAGES):
-            board.grid_columnconfigure(i, weight=1, uniform="board")
-            head = ctk.CTkLabel(board, text=name, font=font(13, "bold"), text_color=MUTED, anchor="w")
-            head.grid(row=0, column=i, sticky="w", padx=(2 * SP, 0), pady=(0, SP / 2))
-            col = ctk.CTkScrollableFrame(board, fg_color=WARN_BG, corner_radius=10)
-            col.grid(row=1, column=i, sticky="nsew", padx=(0 if i == 0 else SP / 2, 0 if i == 2 else SP / 2))
-            col.grid_columnconfigure(0, weight=1)
-            self.board_heads.append(head)
-            self.board_cols.append(col)
+        board.grid_columnconfigure(0, weight=1)
+        head = ctk.CTkFrame(board, fg_color="transparent", height=24)
+        head.grid(row=0, column=0, sticky="ew", padx=(2 * SP, 2 * SP))
+        ctk.CTkLabel(head, text="CLIENT", font=font(11, "bold"), text_color=MUTED).pack(side="left")
+        ctk.CTkLabel(head, text="TYPE  ·  UPDATED  ·  STAGE  ·  DOCUMENTS", font=font(11, "bold"), text_color=MUTED).pack(side="right", padx=(0, 20))
+        self.board_heads = []
+        col = ctk.CTkScrollableFrame(board, fg_color="transparent", corner_radius=0)
+        col.grid(row=1, column=0, sticky="nsew")
+        col.grid_columnconfigure(0, weight=1)
+        self.board_cols = [col]
         self.list_frame = self.board_cols[0]
         self.empty_label = ctk.CTkLabel(self.list_frame, text="", font=font(13), text_color=MUTED, wraplength=260)
         self.more_btn = self.secondary_button(c, "Show more", self.show_more)
@@ -2389,11 +2403,7 @@ class App(ctk.CTk):
 
     def _stage_col(self, folder):
         """Which board column a client belongs in (from its list line: "2. Quote", "✓ Policy done"; unknown = Intake)."""
-        cached = self._row_cache.get(folder)
-        steps = cached[1][2] if cached else ""
-        if steps.startswith("✓"):
-            return 2
-        return min(2, int(steps[0]) - 1) if steps[:1].isdigit() else 0
+        return 0
 
     def _make_row(self, folder, col=0):
         row = tk.Frame(self.board_cols[col], cursor="hand2", bd=0, highlightthickness=1)
@@ -2401,9 +2411,9 @@ class App(ctk.CTk):
         # plain Tk fonts don't follow CTk scaling: size them by the Text size setting
         k = TEXT_SIZES.get(self.cfg.get("text_size") or "Large", 1.15)
         row.name = tk.Label(row, anchor="w", font=(FONT, round(11 * k), "bold"), cursor="hand2")
-        row.sub = tk.Label(row, anchor="w", justify="left", wraplength=round(250 * k), font=(FONT, round(9.5 * k)), cursor="hand2")
-        row.name.pack(fill="x", padx=round(14 * k), pady=(round(9 * k), 0))
-        row.sub.pack(fill="x", padx=round(14 * k), pady=(round(2 * k), round(9 * k)))
+        row.sub = tk.Label(row, anchor="w", justify="left", font=(FONT, round(10 * k)), cursor="hand2")
+        row.name.pack(side="left", padx=round(14 * k), pady=round(11 * k))
+        row.sub.pack(side="right", padx=round(14 * k), pady=round(11 * k))
         row.sub_text = None
         for w in (row, row.name, row.sub):
             w.bind("<Button-1>", lambda e, f=folder: self.select(f))
@@ -2605,8 +2615,6 @@ class App(ctk.CTk):
             self._shown_order = []
             self.more_btn.grid_forget()
             self._set(self.count_label, text="")
-            for i, h in enumerate(self.board_heads):
-                self._set(h, text=checklist.STAGES[i][0])
             if self._scan_busy:
                 text = "Loading clients…"
             elif root:
@@ -2670,12 +2678,9 @@ class App(ctk.CTk):
                     self.rows[f].grid_forget()
             counts = [0, 0, 0]
             for c, f in sig:
-                self.rows[f].grid(row=counts[c] + 1, column=0, sticky="ew", pady=3, padx=2)
+                self.rows[f].grid(row=counts[c] + 1, column=0, sticky="ew", pady=1, padx=2)
                 counts[c] += 1
             self._shown_order = sig
-        counts = [sum(1 for c, _ in sig if c == i) for i in range(3)]
-        for i, h in enumerate(self.board_heads):
-            self._set(h, text=f"{checklist.STAGES[i][0]}   {counts[i]}")
         self.more_btn.grid_forget()
         if len(shown) > len(page):
             self.more_btn.configure(text=f"Show more ({len(shown) - len(page)} left)")
@@ -2721,7 +2726,7 @@ class App(ctk.CTk):
     def _center_details(self, width):
         """A client page is easier to read at about 1000 px: spare width becomes margin on both sides."""
         if self._clients_mode:
-            m = max(0, (width - 1000) // 2)
+            m = max(0, (width - 1240) // 2)
             self.details.grid_configure(padx=(self._descale(m), self._descale(m)))
 
     def close_client(self):
@@ -2758,33 +2763,38 @@ class App(ctk.CTk):
         body = self.details_body = ctk.CTkScrollableFrame(d, fg_color="transparent", corner_radius=0,
                                                           scrollbar_button_color=SURFACE,
                                                           scrollbar_button_hover_color=BORDER)
-        body.grid_columnconfigure(0, weight=1)
+        body.grid_columnconfigure(0, weight=0, minsize=340)      # left: who the client is
+        body.grid_columnconfigure(1, weight=1)                   # right: what to do next
         sel = lambda fn: (lambda: self.selected and fn(self.selected))  # noqa: E731
         self._sel = sel
 
         # ---- header: name, type, contact details, Edit ----
-        head = ctk.CTkFrame(body, fg_color="transparent")
-        head.grid(row=0, column=0, sticky="ew", padx=p, pady=(p, 0))
+        topf = ctk.CTkFrame(body, fg_color="transparent")
+        topf.grid(row=0, column=0, columnspan=2, sticky="ew", padx=p, pady=(p, SP))
+        topf.grid_columnconfigure(0, weight=1)
+        head = ctk.CTkFrame(body, fg_color=SURFACE, corner_radius=10, border_width=1, border_color=BORDER)
+        head.grid(row=1, column=0, rowspan=8, sticky="new", padx=(p, SP), pady=(0, p))
+        body.grid_rowconfigure(8, weight=1)
         head.grid_columnconfigure(0, weight=1)
-        title = ctk.CTkFrame(head, fg_color="transparent")
+        title = ctk.CTkFrame(topf, fg_color="transparent")
         title.grid(row=0, column=0, sticky="w")
         self.details_title = ctk.CTkLabel(title, text="", font=font(28, "bold"), text_color=TEXT, anchor="w")
-        self.back_btn = self.secondary_button(title, "←  Board", self.close_client, width=104, height=36)
+        self.back_btn = self.secondary_button(title, "←  Clients", self.close_client, width=104, height=36)
         self.back_btn.pack(side="left", padx=(0, 1.5 * SP))
         self.details_title.pack(side="left")
         self.details_type = ctk.CTkLabel(title, text="", font=font(12, "bold"), text_color=MUTED,
                                          fg_color=PILL_BG, corner_radius=12, height=26)
         self.details_type.pack(side="left", padx=(1.5 * SP, 0))
-        head_btns = ctk.CTkFrame(head, fg_color="transparent")
+        head_btns = ctk.CTkFrame(topf, fg_color="transparent")
         head_btns.grid(row=0, column=1, sticky="e")
         self.secondary_button(head_btns, "Open folder", sel(os.startfile), width=110).pack(side="left", padx=(0, SP))
         self.secondary_button(head_btns, "Edit", sel(lambda f: ClientDialog(self, f)), width=80).pack(side="left")
         self.contact = ctk.CTkFrame(head, fg_color="transparent")
-        self.contact.grid(row=1, column=0, columnspan=2, sticky="w", pady=(SP / 2, 0))
+        self.contact.grid(row=1, column=0, columnspan=2, sticky="w", padx=2 * SP, pady=(2 * SP, 0))
         self.contact_labels = {}
         for key, label in (("phone", "Phone"), ("email", "Email"), ("dln", "Licence"), ("birth", "Born")):
             cell = ctk.CTkFrame(self.contact, fg_color="transparent")
-            cell.grid(row=0, column=len(self.contact_labels), sticky="w", padx=(0, 3 * SP))
+            cell.grid(row=0, column=len(self.contact_labels), sticky="w", padx=(0, 2 * SP))
             ctk.CTkLabel(cell, text=label, font=font(12), text_color=MUTED, height=18).pack(anchor="w")
             value = ctk.CTkLabel(cell, text="", font=font(14), text_color=TEXT, height=22, cursor="hand2")
             value.pack(anchor="w")
@@ -2796,15 +2806,15 @@ class App(ctk.CTk):
         head.bind("<Configure>", lambda e: self._wrap_contact(e.width), add="+")
         # details on the quote / DASH that don't match the profile
         self.facts_warn = ctk.CTkLabel(head, text="", font=font(13), text_color=WARN, fg_color=WARN_SOFT,
-                                       corner_radius=8, justify="left", anchor="w", wraplength=520, cursor="hand2")
-        self.facts_warn.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(1.5 * SP, 0), ipadx=1.5 * SP,
+                                       corner_radius=8, justify="left", anchor="w", wraplength=280, cursor="hand2")
+        self.facts_warn.grid(row=2, column=0, columnspan=2, sticky="ew", padx=SP, pady=(1.5 * SP, 0), ipadx=1.5 * SP,
                              ipady=SP)
         self.facts_warn.bind("<Button-1>", lambda e: self.selected and ClientDialog(self, self.selected))
         self.facts_warn.grid_remove()
 
         # the details to copy: people (household), cars, policy - one click copies a value
         self.card_box = ctk.CTkFrame(head, fg_color=SURFACE_ALT, corner_radius=10)
-        self.card_box.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(1.5 * SP, 0))
+        self.card_box.grid(row=3, column=0, columnspan=2, sticky="ew", padx=SP, pady=(1.5 * SP, SP))
         self.card_box.grid_columnconfigure(0, weight=1)
         top = ctk.CTkFrame(self.card_box, fg_color="transparent", height=1)
         top.grid(row=0, column=0, sticky="ew", padx=1.5 * SP, pady=(SP, 0))
@@ -2830,9 +2840,9 @@ class App(ctk.CTk):
         # ---- the three stages: a strip to switch, then the chosen stage's buttons, steps and documents ----
         self.detail_msg = ctk.CTkLabel(body, text="", font=font(13), text_color=SUCCESS,
                                        justify="left", anchor="w", wraplength=520)
-        self.detail_msg.grid(row=1, column=0, sticky="w", padx=p, pady=(SP, 0))
+        self.detail_msg.grid(row=1, column=1, sticky="w", padx=(0, p), pady=(0, 0))
         strip = self.stage_strip = ctk.CTkFrame(body, fg_color="transparent")
-        strip.grid(row=2, column=0, sticky="ew", padx=p, pady=(2.5 * SP, 0))
+        strip.grid(row=2, column=1, sticky="ew", padx=(0, p), pady=(SP, 0))
         strip.grid_columnconfigure((0, 1, 2), weight=1, uniform="stage")
         self.stage_tabs = []
         for i, (name, sub, _) in enumerate(checklist.STAGES):
@@ -2855,10 +2865,12 @@ class App(ctk.CTk):
                 w.bind("<Button-1>", lambda e, s=i: self._pick_stage(s))
             self.stage_tabs.append((tab, top, count, low))
 
-        self._build_next_card(body, row=3, padx=p)
+        self._build_next_card(body, row=3, padx=(0, p))
         # document pills: ✓ received / amber missing; a click opens the file or starts adding it
-        self.doc_pills = ctk.CTkFrame(body, fg_color="transparent", height=1)
-        self.doc_pills.grid(row=4, column=0, sticky="ew", padx=p, pady=(2 * SP, 0))
+        ctk.CTkLabel(head, text="Documents", font=font(14, "bold"), text_color=TEXT, anchor="w") \
+            .grid(row=4, column=0, columnspan=2, sticky="w", padx=2 * SP, pady=(SP, 0))
+        self.doc_pills = ctk.CTkFrame(head, fg_color="transparent", height=1)
+        self.doc_pills.grid(row=5, column=0, columnspan=2, sticky="ew", padx=SP, pady=(SP / 2, SP))
         self._pills, self._pill_files, self._pill_vis, self._pill_sig = {}, {}, {}, None
         self.doc_pills.bind("<Configure>", lambda e: self._layout_pills(e.width), add="+")
 
@@ -2926,7 +2938,7 @@ class App(ctk.CTk):
         self.stage_doc_labels = ps["doc_labels"]
         for i, (name, _, ids) in enumerate(checklist.stages_for(key)):
             page = ctk.CTkFrame(body, fg_color="transparent")
-            page.grid(row=5, column=0, sticky="ew", padx=p, pady=(2 * SP, p))
+            page.grid(row=5, column=1, sticky="ew", padx=(0, p), pady=(2 * SP, p))
             page.grid_columnconfigure(0, weight=1)
             page.grid_remove()
             self._visible[page] = False
@@ -3045,7 +3057,7 @@ class App(ctk.CTk):
     def _wrap_contact(self, width):
         cells = [c for c in self.contact.winfo_children() if self._visible.get(c) is not False]
         need = sum(c.winfo_reqwidth() + int(3 * SP * ctk.ScalingTracker.get_widget_scaling(self)) for c in cells)
-        two = need > width
+        two = True
         for i, c in enumerate(cells):
             c.grid_configure(row=i // 2 if two else 0, column=i % 2 if two else i,
                              pady=(SP / 2 if two and i >= 2 else 0, 0))
@@ -3308,7 +3320,7 @@ class App(ctk.CTk):
     # ---------- next step card (Auto clients) ----------
     def _build_next_card(self, body, row, padx):
         card = self.next_card = ctk.CTkFrame(body, fg_color=PEACH, corner_radius=10, border_width=1, border_color=BORDER)
-        card.grid(row=row, column=0, sticky="ew", padx=padx, pady=(2.5 * SP, 0))
+        card.grid(row=row, column=1, sticky="ew", padx=padx, pady=(SP, 0))
         card.grid_columnconfigure(1, weight=1)
         self.next_accent = ctk.CTkFrame(card, width=5, height=10, fg_color=PRIMARY, corner_radius=3)
         self.next_accent.grid(row=0, column=0, rowspan=4, sticky="ns", padx=(SP, 0), pady=1.5 * SP)
