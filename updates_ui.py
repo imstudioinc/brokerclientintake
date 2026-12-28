@@ -36,7 +36,7 @@ class UpdatesPage(Panel):
         SP = ui.SP
 
         # ---- sources ----
-        src = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=22)
+        src = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=10)
         src.grid(row=0, column=0, sticky="ew", padx=SP, pady=(0, SP))
         src.grid_columnconfigure(1, weight=1)
         ctk.CTkLabel(src, text="Learned from your own emails, on this computer only. Read-only: nothing is moved, "
@@ -63,7 +63,7 @@ class UpdatesPage(Panel):
         self.auto.pack(side="left")
         if app.cfg.get("updates_auto", True):
             self.auto.select()
-        self.read_btn = ctk.CTkButton(bottom, text="Read now", width=120, height=38, corner_radius=19, font=ui.font(14, "bold"),
+        self.read_btn = ctk.CTkButton(bottom, text="Read now", width=120, height=38, corner_radius=8, font=ui.font(14, "bold"),
                                       fg_color=ui.PRIMARY, hover_color=ui.PRIMARY_HOVER, command=self.read_now)
         self.read_btn.pack(side="right")
         self.status = ctk.CTkLabel(bottom, text="", font=ui.font(13), text_color=ui.MUTED)
@@ -169,7 +169,7 @@ class UpdatesPage(Panel):
             self.paste_box.destroy()
             self.paste_box = None
             return
-        box = self.paste_box = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=22)
+        box = self.paste_box = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=10)
         box.grid(row=3, column=0, sticky="ew", padx=ui.SP, pady=ui.SP)
         ctk.CTkLabel(box, text="Paste the email (first line = subject)", font=ui.font(13, "bold"), text_color=ui.TEXT) \
             .pack(anchor="w", padx=2 * ui.SP, pady=(ui.SP, 0))
@@ -183,7 +183,7 @@ class UpdatesPage(Panel):
             self.filter.set("New")
             self.status.configure(text="Added" if n else "Nothing to add", text_color=ui.SUCCESS if n else ui.MUTED)
             self.draw()
-        ctk.CTkButton(box, text="Add", width=100, height=36, corner_radius=18, font=ui.font(14, "bold"), fg_color=ui.PRIMARY,
+        ctk.CTkButton(box, text="Add", width=100, height=36, corner_radius=8, font=ui.font(14, "bold"), fg_color=ui.PRIMARY,
                       hover_color=ui.PRIMARY_HOVER, command=add).pack(anchor="e", padx=2 * ui.SP, pady=(0, ui.SP))
 
     # ---------- list ----------
@@ -205,7 +205,7 @@ class UpdatesPage(Panel):
     def _card(self, r, item):
         ui = self.ui
         SP = ui.SP
-        card = ctk.CTkFrame(self.listing, fg_color=ui.SURFACE, corner_radius=22)
+        card = ctk.CTkFrame(self.listing, fg_color=ui.SURFACE, corner_radius=10)
         card.grid(row=r, column=0, sticky="ew", padx=SP, pady=(0, SP))
         card.grid_columnconfigure(0, weight=1)
         top = ctk.CTkFrame(card, fg_color="transparent")

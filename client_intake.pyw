@@ -57,32 +57,32 @@ import updater
 from version import __version__
 
 # ---------- Design tokens (light, dark) ----------
-BG = ("#FBEEE3", "#1C1410")
-SURFACE = ("#FFF8F2", "#2A1E17")
-SURFACE_ALT = ("#FFEFE3", "#33251C")
-BORDER = ("#F0D9C8", "#4A372B")
-TEXT = ("#3B2A20", "#F3E6DC")
-MUTED = ("#8C6F5B", "#C2A894")
-PRIMARY = ("#E0452B", "#EE5C42")
-PRIMARY_HOVER = ("#C23A22", "#D44D35")
-ACCENT = ("#D9622B", "#F08A5D")         # ticks, switches, selected tabs: red is kept for the one main action
-ACCENT_HOVER = ("#BF5322", "#E07A4C")
-SELECTED = ("#FFE0CC", "#4A2C1F")
-SUCCESS = ("#1F7A3A", "#7BE0A0")
-SUCCESS_BG = ("#D6F2DD", "#1E3A27")
+BG = ("#F6F8FB", "#0F1419")
+SURFACE = ("#FFFFFF", "#1A2027")
+SURFACE_ALT = ("#F1F5F9", "#202832")
+BORDER = ("#E2E8F0", "#2C3540")
+TEXT = ("#0F172A", "#E6EAF0")
+MUTED = ("#64748B", "#9AA4B2")
+PRIMARY = ("#2563EB", "#3B82F6")
+PRIMARY_HOVER = ("#1D4ED8", "#2F6FDB")
+ACCENT = ("#2563EB", "#3B82F6")         # ticks, switches, selected tabs, the main action: one blue
+ACCENT_HOVER = ("#1D4ED8", "#2F6FDB")
+SELECTED = ("#EAF1FF", "#1E2A44")
+SUCCESS = ("#15803D", "#4ADE80")
+SUCCESS_BG = ("#E8F5EC", "#16291D")
 DANGER = ("#B91C1C", "#F87171")
-WARN_BG = ("#F5E6DA", "#33251C")
-WARN = ("#8A5A00", "#FFD479")           # amber: check this (red is kept for the one main action)
-WARN_SOFT = ("#FFE9B8", "#4A3714")
-WARM = ("#FFF4EC", "#241A14")              # client page: warm cream
-PEACH = ("#FFD9C2", "#4A2C1F")             # the next-step card
-PILL_BG = ("#FBE3D3", "#33241B")           # stage pills
-PILL_OK = (("#D6F2DD", "#1E3A27"), ("#1F7A3A", "#7BE0A0"))      # (fill, text): document received
-PILL_NO = (("#FFE3A8", "#4A3714"), ("#8A5A00", "#FFD479"))      # document missing
+WARN_BG = ("#EEF2F7", "#252D37")
+WARN = ("#B45309", "#FBBF24")           # amber: check this
+WARN_SOFT = ("#FEF3C7", "#2E2717")
+WARM = ("#F6F8FB", "#0F1419")              # client page background (same as the window)
+PEACH = ("#EFF5FF", "#1B2A44")             # the next-step card (light blue tint)
+PILL_BG = ("#E8EEF7", "#26303D")           # stage tabs
+PILL_OK = (("#DCFCE7", "#16331F"), ("#166534", "#86EFAC"))      # (fill, text): document received
+PILL_NO = (("#FEF3C7", "#3A2F12"), ("#92400E", "#FCD34D"))      # document missing
 ICONS = {"dash": "📥", "mvr": "📨", "review": "🔍", "uwcall": "📞", "payments": "💳", "consent": "📝",
          "property": "🏠", "capp": "📄", "preview": "🔍", "pentry": "⌨", "ars": "🚗", "folder": "📁",
          "email": "✉", "accept": "✅", "docs": "📎", "edit": "👤"}
-RAISED = ("#FFFFFF", "#4A372B")          # selected tab / segment
+RAISED = ("#FFFFFF", "#2E3946")          # selected tab / segment
 
 # widget defaults (corners, borders, colours) that match the tokens above: templates/theme.json, see tools/make_theme.py
 _THEME = Path(__file__).parent / "templates" / "theme.json"
@@ -1806,12 +1806,12 @@ class App(ctk.CTk):
         return Path(self.cfg["clients_root"]) if self.cfg["clients_root"] else None
 
     def card(self, parent, **grid):
-        c = ctk.CTkFrame(parent, fg_color=SURFACE, corner_radius=22, border_width=0)
+        c = ctk.CTkFrame(parent, fg_color=SURFACE, corner_radius=10, border_width=1, border_color=BORDER)
         c.grid(sticky="nsew", **grid)
         return c
 
     def secondary_button(self, parent, text, command, **kw):
-        kw = {"height": 36, "font": font(13), "corner_radius": 18, **kw}
+        kw = {"height": 36, "font": font(13), "corner_radius": 8, **kw}
         return ctk.CTkButton(parent, text=text, command=command,
                              fg_color="transparent", border_width=1, border_color=BORDER,
                              text_color=TEXT, hover_color=SURFACE_ALT, **kw)
@@ -2026,11 +2026,14 @@ class App(ctk.CTk):
     # ---------- sidebar ----------
     def _build_topbar(self):
         # TOP BAR: logo, the views, Updates, then broker / Settings on the right.
-        bar = self.topbar = ctk.CTkFrame(self, fg_color=SURFACE, corner_radius=26, height=64)
-        bar.pack(fill="x", padx=2 * SP, pady=(2 * SP, SP))
+        bar = self.topbar = ctk.CTkFrame(self, fg_color=SURFACE, corner_radius=0, height=64)
+        bar.pack(fill="x", pady=(0, 0))
+        self.topbar_rule = ctk.CTkFrame(self, fg_color=BORDER, height=1, corner_radius=0)
+        self.topbar_rule.pack(fill="x", pady=(0, SP))
         logo = ctk.CTkFrame(bar, fg_color="transparent")
         logo.pack(side="left", padx=(2.5 * SP, 3 * SP), pady=SP)
-        ctk.CTkLabel(logo, text="🛡", font=font(26), text_color=PRIMARY, height=36).pack(side="left", padx=(0, SP))
+        ctk.CTkLabel(logo, text="CI", font=font(14, "bold"), text_color="#FFFFFF", fg_color=PRIMARY, corner_radius=8,
+                     width=36, height=36).pack(side="left", padx=(0, 1.5 * SP))
         titles = ctk.CTkFrame(logo, fg_color="transparent")
         titles.pack(side="left")
         ctk.CTkLabel(titles, text="Client Intake", font=font(18, "bold"), text_color=TEXT, anchor="w", height=22).pack(anchor="w")
@@ -2040,12 +2043,12 @@ class App(ctk.CTk):
         self.view_var = tk.StringVar(value="Clients")
         self.nav_buttons = {}
         for name in ("Clients", "Tracker", "Rules"):
-            nb = ctk.CTkButton(bar, text=name, height=40, width=90, corner_radius=20, font=font(15, "bold"),
+            nb = ctk.CTkButton(bar, text=name, height=40, width=90, corner_radius=8, font=font(15, "bold"),
                                fg_color="transparent", hover_color=SURFACE_ALT, text_color=MUTED,
                                command=lambda n=name: (self.view_var.set(n), self.show_view(n)))
             nb.pack(side="left", padx=2)
             self.nav_buttons[name] = nb
-        self.updates_btn = ctk.CTkButton(bar, text="Updates", height=40, width=100, corner_radius=20, font=font(15, "bold"),
+        self.updates_btn = ctk.CTkButton(bar, text="Updates", height=40, width=100, corner_radius=8, font=font(15, "bold"),
                                          fg_color="transparent", hover_color=SURFACE_ALT, text_color=MUTED,
                                          command=lambda: None if self.locked() else updates_ui.UpdatesPage(self))
         self.updates_btn.pack(side="left", padx=2)
@@ -2367,7 +2370,7 @@ class App(ctk.CTk):
             board.grid_columnconfigure(i, weight=1, uniform="board")
             head = ctk.CTkLabel(board, text=name, font=font(13, "bold"), text_color=MUTED, anchor="w")
             head.grid(row=0, column=i, sticky="w", padx=(2 * SP, 0), pady=(0, SP / 2))
-            col = ctk.CTkScrollableFrame(board, fg_color=WARN_BG, corner_radius=18)
+            col = ctk.CTkScrollableFrame(board, fg_color=WARN_BG, corner_radius=10)
             col.grid(row=1, column=i, sticky="nsew", padx=(0 if i == 0 else SP / 2, 0 if i == 2 else SP / 2))
             col.grid_columnconfigure(0, weight=1)
             self.board_heads.append(head)
@@ -2738,7 +2741,7 @@ class App(ctk.CTk):
     # ---------- column 3: details (built once, then only updated) ----------
     def _build_details(self, parent):
         d = self.details = self.card(parent, row=0, column=1)
-        d.configure(fg_color=WARM, border_width=0, corner_radius=24)
+        d.configure(fg_color=WARM, border_width=0, corner_radius=10)
         d.grid_rowconfigure(0, weight=1)
         d.grid_columnconfigure(0, weight=1)
         p = 3 * SP
@@ -2833,7 +2836,7 @@ class App(ctk.CTk):
         strip.grid_columnconfigure((0, 1, 2), weight=1, uniform="stage")
         self.stage_tabs = []
         for i, (name, sub, _) in enumerate(checklist.STAGES):
-            tab = ctk.CTkFrame(strip, fg_color=PILL_BG, corner_radius=24, border_width=2,
+            tab = ctk.CTkFrame(strip, fg_color=PILL_BG, corner_radius=10, border_width=2,
                                border_color=PILL_BG, cursor="hand2")
             tab.grid(row=0, column=i, sticky="ew", padx=(0, SP if i < 2 else 0))
             top = ctk.CTkLabel(tab, text=f"{i + 1}   {name}", font=font(16, "bold"), text_color=TEXT, anchor="w",
@@ -2931,13 +2934,13 @@ class App(ctk.CTk):
             row = ctk.CTkFrame(page, fg_color="transparent")
             row.grid(row=0, column=0, sticky="ew")
             for text, cmd in tools[i]:
-                b = self.secondary_button(row, "Fill consent" if text == "consent" else text, cmd, height=38, corner_radius=19,
+                b = self.secondary_button(row, "Fill consent" if text == "consent" else text, cmd, height=38, corner_radius=8,
                                           font=font(14), width=150 if len(text) > 14 else 120)
                 b.grid(row=0, column=len(row.winfo_children()) - 1, padx=(0, SP), pady=(0, SP / 2))
                 if text == "consent":
                     ps["consent_btn"] = b
             if i < len(checklist.stages_for(key)) and ids:
-                sb = self.secondary_button(row, "More details", self._toggle_steps, height=38, corner_radius=19, font=font(14), width=130)
+                sb = self.secondary_button(row, "More details", self._toggle_steps, height=38, corner_radius=8, font=font(14), width=130)
                 sb.grid(row=0, column=len(row.winfo_children()) - 1, padx=(0, SP), pady=(0, SP / 2))
                 ps["steps_btns"].append(sb)
             row.bind("<Configure>", lambda e, r=row: self._wrap_buttons(r, e.width), add="+")
@@ -2961,7 +2964,7 @@ class App(ctk.CTk):
         for label, files in docs.items():
             b = self._pills.get(label)
             if b is None:
-                b = self._pills[label] = ctk.CTkButton(self.doc_pills, text=label, height=40, corner_radius=20,
+                b = self._pills[label] = ctk.CTkButton(self.doc_pills, text=label, height=40, corner_radius=8,
                                                       font=font(14, "bold"), border_width=0,
                                                       command=lambda l=label: self._pill_click(l))
             self._pill_files[label] = files
@@ -3304,7 +3307,7 @@ class App(ctk.CTk):
 
     # ---------- next step card (Auto clients) ----------
     def _build_next_card(self, body, row, padx):
-        card = self.next_card = ctk.CTkFrame(body, fg_color=PEACH, corner_radius=28, border_width=0)
+        card = self.next_card = ctk.CTkFrame(body, fg_color=PEACH, corner_radius=10, border_width=1, border_color=BORDER)
         card.grid(row=row, column=0, sticky="ew", padx=padx, pady=(2.5 * SP, 0))
         card.grid_columnconfigure(1, weight=1)
         self.next_accent = ctk.CTkFrame(card, width=5, height=10, fg_color=PRIMARY, corner_radius=3)
@@ -3345,11 +3348,11 @@ class App(ctk.CTk):
             "docs": ctk.CTkButton(btns, text="See documents", command=lambda: self._pick_stage(0)),
         }
         for b in self.next_buttons.values():
-            b.configure(height=50, width=190, corner_radius=25, font=font(16, "bold"), fg_color=PRIMARY, hover_color=PRIMARY_HOVER)
+            b.configure(height=44, width=170, corner_radius=8, font=font(15, "bold"), fg_color=PRIMARY, hover_color=PRIMARY_HOVER)
         self.next_done = self.secondary_button(btns, "Mark done", lambda: self._next_id and self.set_step(self._next_id, "done"),
-                                               width=116, height=44, corner_radius=22, font=font(14))
+                                               width=116, height=44, corner_radius=8, font=font(14))
         self.next_na = self.secondary_button(btns, "Not applicable", lambda: self._next_id and self.set_step(self._next_id, "na"),
-                                             width=130, height=44, corner_radius=22, font=font(14))
+                                             width=130, height=44, corner_radius=8, font=font(14))
         self._next_id = None
 
     def _render_stages(self, folder, kind, docs, skip, rows, by_hand, down_hint="", shown=None):
@@ -3407,9 +3410,8 @@ class App(ctk.CTk):
             (sid, title, hint, auto, can_na, action), _, note = nxt
             self._set(self.next_card, fg_color=PEACH)
             self._set(self.next_accent, fg_color=PRIMARY)
-            self._show(self.next_kicker, True)
-            self._set(self.next_kicker, text=ICONS.get(action, "👉"))
-            self.next_title.grid_configure(pady=(0, 0))
+            self._show(self.next_kicker, False)
+            self.next_title.grid_configure(pady=(2.5 * SP, 0))
             self._set(self.next_title, font=font(22, "bold"), text_color=TEXT, text=title)
             warn = bool(note and ("issing" in note or note.startswith(("Refer", "Waiting"))))
             text = (note if warn else "") or ""           # the how-to sentence is gone: only warnings show
@@ -3431,8 +3433,7 @@ class App(ctk.CTk):
             self._set(self.next_card, fg_color=SUCCESS_BG)
             self._set(self.next_accent, fg_color=SUCCESS)
             # one short line instead of a big card
-            self._show(self.next_kicker, True)
-            self._set(self.next_kicker, text="🎉")
+            self._show(self.next_kicker, False)
             self._show(self.next_hint, False)
             waiting = [by_id[s][0][1] for s in waiting_ids if s in by_id and by_id[s][1] == "todo"]
             missing = len(needed) - have
@@ -3440,7 +3441,7 @@ class App(ctk.CTk):
                 f"  ·  waiting for: {', '.join(waiting).lower()}" if waiting else
                 f"  ·  {missing} document{'s' if missing > 1 else ''} missing" if missing else ""),
                 font=font(16, "bold"), text_color=SUCCESS)
-            self.next_title.grid_configure(pady=(0, SP if missing else 2.5 * SP))
+            self.next_title.grid_configure(pady=(2 * SP, SP if missing else 2 * SP))
             if missing:
                 wanted.append((self.next_buttons["docs"], 0))
         if wanted != self._next_packed:                   # re-pack the card's buttons only when they change
