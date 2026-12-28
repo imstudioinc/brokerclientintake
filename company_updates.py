@@ -256,7 +256,13 @@ def read_files(cfg, folder, limit=300):
         raise OSError("That folder is not available.")
     files = sorted((p for p in folder.iterdir() if p.suffix.lower() in (".eml", ".txt")),
                    key=lambda p: p.stat().st_mtime, reverse=True)[:limit]
-    for p in files:
+    return read_paths(cfg, files)
+
+
+def read_paths(cfg, files):
+    """Read these .eml / .txt files (picked one by one, or from the chosen folder). Returns the number of new updates."""
+    found = []
+    for p in map(Path, files):
         try:
             when = datetime.datetime.fromtimestamp(p.stat().st_mtime).isoformat(timespec="minutes")
             if p.suffix.lower() == ".eml":
@@ -278,6 +284,57 @@ def read_files(cfg, folder, limit=300):
         except Exception:
             continue
     return _merge(found)
+
+
+RULES_NOTE = "43 Company updates - rules learned.md"
+
+
+def _notes_file(cfg):
+    import notes_search
+    return Path(notes_search.notes_dir(cfg)) / RULES_NOTE
+
+
+def apply_rule(item_id, cfg):
+    """The broker confirmed this update is a rule to follow: mark it (quote Review shows it as a warning) and add it
+    to the Rules notes (a note in the broker's own notes folder, never the repo), so Rules search finds it."""
+    data = load()
+    item = next((i for i in data["items"] if i["id"] == item_id), None)
+    if not item:
+        return ""
+    item["applied"] = True
+    item["reviewed"] = True
+    item["applied_on"] = datetime.date.today().isoformat()
+    _save(data)
+    path = _notes_file(cfg)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        text = path.read_text(encoding="utf-8-sig") if path.exists() else \
+            "# Company updates - rules learned\n\nRules from the broker's own emails (insurers, head office, regulators), confirmed in the app.\n"
+        marker = f"- Update id: {item_id}"
+        if marker not in text:
+            lines = [f"\n## {item['subject'][:110]}", f"- Source: {', '.join(item.get('carriers') or []) or item.get('category', '')} ({item.get('category', '')}), email of {str(item.get('date', ''))[:10]}"]
+            if item.get("effective"):
+                lines.append(f"- Effective: {item['effective']}")
+            if item.get("topics"):
+                lines.append(f"- Topics: {', '.join(item['topics'])}")
+            lines.append(f"- What it says: {item.get('summary', '').replace(chr(10), ' ')}")
+            lines.append(f"- Confirmed in the app: {item['applied_on']}")
+            lines.append(marker)
+            text = text.rstrip("\n") + "\n" + "\n".join(lines) + "\n"
+            tmp = path.with_name(path.name + ".tmp")
+            tmp.write_text(text, encoding="utf-8")
+            os.replace(tmp, path)
+    except OSError:
+        return "Marked as a rule in the app, but the notes folder could not be written."
+    return "Applied: quote reviews now warn about it, and Rules search can find it."
+
+
+def unapply_rule(item_id):
+    data = load()
+    for i in data["items"]:
+        if i["id"] == item_id:
+            i["applied"] = False
+    _save(data)
 
 
 def add_pasted(cfg, text):
@@ -324,6 +381,7 @@ def for_review(carriers=(), topics=(), days=240, limit=4):
         by_topic = bool(wanted_t & {t.lower() for t in i.get("topics", [])}) and i["category"] == "Regulation"
         if by_carrier or by_topic:
             out.append(i)
+    out.sort(key=lambda i: not i.get("applied"))      # confirmed rules first
     return out[:limit]
 
 

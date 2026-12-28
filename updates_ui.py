@@ -61,8 +61,13 @@ class UpdatesPage(Panel):
                                         justify="left")
         self.files_label.grid(row=6, column=0, sticky="w", padx=(2 * SP, 0))
         app.secondary_button(src, "Choose…", self.pick_files_dir, width=84).grid(row=6, column=1, padx=(SP, 2 * SP), pady=(0, SP))
+        ctk.CTkLabel(src, text="New Outlook: drag an email from Outlook into the saved-emails folder (or File, Save as), "
+                               "or press Add emails.", font=ui.font(12), text_color=ui.MUTED, justify="left", anchor="w",
+                     wraplength=270).grid(row=7, column=0, columnspan=2, sticky="w", padx=2 * SP)
+        app.secondary_button(src, "Add emails…", self.pick_emails, height=34).grid(row=8, column=0, columnspan=2, sticky="ew",
+                                                                                  padx=2 * SP, pady=(SP / 2, 0))
         bottom = ctk.CTkFrame(src, fg_color="transparent")
-        bottom.grid(row=7, column=0, columnspan=2, sticky="ew", padx=2 * SP, pady=(SP / 2, 2 * SP))
+        bottom.grid(row=9, column=0, columnspan=2, sticky="ew", padx=2 * SP, pady=(SP / 2, 2 * SP))
         self.auto = ctk.CTkSwitch(bottom, text="Read by itself", font=ui.font(13), command=self.save_auto)
         self.auto.pack(anchor="w")
         if app.cfg.get("updates_auto", True):
@@ -235,9 +240,34 @@ class UpdatesPage(Panel):
         done = item.get("reviewed")
         self.app.secondary_button(btns, "Reviewed ✓" if done else "Mark reviewed",
                                   lambda i=item["id"], d=done: self._toggle(i, d), width=130, height=32).pack(side="left", padx=(0, SP))
+        applied = item.get("applied")
+        ctk.CTkButton(btns, text="Applied ✓  (undo)" if applied else "Apply to the app", width=150, height=32, corner_radius=8,
+                      font=ui.font(13, "bold"), fg_color=ui.SUCCESS if applied else ui.PRIMARY,
+                      hover_color=ui.SUCCESS if applied else ui.PRIMARY_HOVER, text_color=("#FFFFFF", "#0F1419"),
+                      command=lambda i=item["id"], a=applied: self._apply(i, a)).pack(side="left", padx=(0, SP))
         self.app.secondary_button(btns, "Copy", lambda t=f"{item['subject']}\n{item.get('summary', '')}": self.app._copy_value(t),
                                   width=70, height=32).pack(side="left", padx=(0, SP))
         self.app.secondary_button(btns, "Remove", lambda i=item["id"]: self._remove(i), width=84, height=32).pack(side="left")
+
+    def _apply(self, item_id, applied):
+        if applied:
+            cu.unapply_rule(item_id)
+            msg = "Rule removed from quote reviews (the Rules note stays; edit it in the notes folder if needed)."
+        else:
+            msg = cu.apply_rule(item_id, self.app.cfg)
+        self.app.update_updates_badge()
+        self.draw()
+        self.status.configure(text=msg, text_color=self.ui.SUCCESS if not applied else self.ui.MUTED)
+
+    def pick_emails(self):
+        paths = filedialog.askopenfilenames(parent=self, title="Choose saved emails (.eml or .txt)",
+                                            filetypes=[("Saved emails", "*.eml *.txt")])
+        if not paths:
+            return
+        new = cu.read_paths(self.app.cfg, paths)
+        self.app.update_updates_badge()
+        self.draw()
+        self.status.configure(text=f"{new} new update{'s' if new != 1 else ''} from {len(paths)} file(s)", text_color=self.ui.SUCCESS)
 
     def _toggle(self, item_id, done):
         cu.set_reviewed(item_id, not done)
