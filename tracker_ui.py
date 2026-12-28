@@ -334,7 +334,7 @@ class RecordEditor(Panel):
         self.transient(parent)
         self.grab_set()
 
-        body = ctk.CTkScrollableFrame(self, fg_color=ui.SURFACE, corner_radius=12, border_width=1,
+        body = ctk.CTkScrollableFrame(self, fg_color=ui.SURFACE, corner_radius=10, border_width=1,
                                       border_color=ui.BORDER)
         body.pack(fill="both", expand=True, padx=16, pady=(16, 0))
         body.grid_columnconfigure(0, weight=1)
@@ -499,7 +499,7 @@ class ClientRecordDialog(Panel):
                                    segmented_button_fg_color=ui.SURFACE_ALT,
                                    segmented_button_unselected_color=ui.SURFACE_ALT,
                                    segmented_button_unselected_hover_color=ui.BORDER,
-                                   text_color=ui.TEXT, border_width=0, corner_radius=12)
+                                   text_color=ui.TEXT, border_width=0, corner_radius=10)
         self.tabs.pack(fill="both", expand=True, padx=20, pady=(14, 20))
         self.tabs._segmented_button.configure(font=ui.font(13), height=34)
         self.trees = {}
@@ -635,7 +635,7 @@ class TrackerView(ctk.CTkFrame):
                                    segmented_button_fg_color=ui.SURFACE_ALT,
                                    segmented_button_unselected_color=ui.SURFACE_ALT,
                                    segmented_button_unselected_hover_color=ui.BORDER,
-                                   text_color=ui.TEXT, corner_radius=12)
+                                   text_color=ui.TEXT, corner_radius=10)
         self.tabs.grid(row=0, column=1, sticky="nsew")
         self.tabs._segmented_button.configure(font=ui.font(13), height=34)
 
@@ -895,7 +895,7 @@ class ClientPicker(Panel):
         self.geometry("560x560")
         self.folders = sorted(app.client_type_of, key=lambda f: f.name)
         self.shown = []
-        card = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=12, border_width=1, border_color=ui.BORDER)
+        card = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=10, border_width=1, border_color=ui.BORDER)
         card.pack(fill="x")
         ctk.CTkLabel(card, text="Type part of the name", font=ui.font(14, "bold"), text_color=ui.TEXT)             .pack(anchor="w", padx=16, pady=(16, 6))
         self.search = ctk.CTkEntry(card, height=40, font=ui.font(14), border_color=ui.BORDER,

@@ -376,7 +376,7 @@ class SignatureDialog(Panel):
         self.transient(parent)
         self.grab_set()
 
-        body = ctk.CTkScrollableFrame(self, fg_color=SURFACE, corner_radius=12,
+        body = ctk.CTkScrollableFrame(self, fg_color=SURFACE, corner_radius=10,
                                       border_width=1, border_color=BORDER)
         body.pack(fill="both", expand=True, padx=2 * SP, pady=(2 * SP, 0))
         body.grid_columnconfigure(0, weight=1)
@@ -438,7 +438,7 @@ class MvrDialog(Panel):
         dln = next((d for _, d in sources if d), "")
         first, last = mvr_email.split_name(name)
 
-        body = ctk.CTkScrollableFrame(self, fg_color=SURFACE, corner_radius=12,
+        body = ctk.CTkScrollableFrame(self, fg_color=SURFACE, corner_radius=10,
                                       border_width=1, border_color=BORDER)
         body.pack(fill="both", expand=True, padx=2 * SP, pady=(2 * SP, 0))
         body.grid_columnconfigure((0, 1), weight=1, uniform="c")
@@ -661,7 +661,7 @@ class TemplateEditor(Panel):
         p = 2 * SP
 
         # ----- left: subject and message -----
-        left = ctk.CTkFrame(self, fg_color=SURFACE, corner_radius=12, border_width=1, border_color=BORDER)
+        left = ctk.CTkFrame(self, fg_color=SURFACE, corner_radius=10, border_width=1, border_color=BORDER)
         left.grid(row=0, column=0, sticky="nsew", padx=(0, SP), pady=(0, SP))
         left.grid_columnconfigure(0, weight=1)
         left.grid_rowconfigure(3, weight=1)
@@ -687,7 +687,7 @@ class TemplateEditor(Panel):
         self.subject.bind("<KeyRelease>", lambda e: self.refresh_preview())
 
         # ----- right: fields to insert, preview -----
-        right = ctk.CTkScrollableFrame(self, fg_color=SURFACE, corner_radius=12, border_width=1, border_color=BORDER)
+        right = ctk.CTkScrollableFrame(self, fg_color=SURFACE, corner_radius=10, border_width=1, border_color=BORDER)
         right.grid(row=0, column=1, sticky="nsew", padx=(SP, 0), pady=(0, SP))
         right.grid_columnconfigure(0, weight=1)
         ctk.CTkLabel(right, text="Click to add to the message", font=font(13, "bold"), text_color=TEXT) \
@@ -885,7 +885,7 @@ class EmailDialog(Panel):
         p = 2 * SP
 
         # ----- left: template, recipient, blanks, attachments -----
-        left = ctk.CTkScrollableFrame(self, fg_color=SURFACE, corner_radius=12, border_width=1, border_color=BORDER)
+        left = ctk.CTkScrollableFrame(self, fg_color=SURFACE, corner_radius=10, border_width=1, border_color=BORDER)
         left.grid(row=0, column=0, sticky="nsew", padx=(2 * SP, SP), pady=(2 * SP, 0))
         left.grid_columnconfigure(0, weight=1)
 
@@ -944,7 +944,7 @@ class EmailDialog(Panel):
             .grid(row=10, column=0, sticky="w", padx=p, pady=(SP, p))
 
         # ----- right: preview -----
-        right = ctk.CTkFrame(self, fg_color=SURFACE, corner_radius=12, border_width=1, border_color=BORDER)
+        right = ctk.CTkFrame(self, fg_color=SURFACE, corner_radius=10, border_width=1, border_color=BORDER)
         right.grid(row=0, column=1, sticky="nsew", padx=(SP, 2 * SP), pady=(2 * SP, 0))
         right.grid_columnconfigure(0, weight=1)
         right.grid_rowconfigure(3, weight=1)
@@ -1447,7 +1447,7 @@ class ImportDashDialog(Panel):
                          or dash_import.names_match(m["name"], r["name"])), None)
         self.owner = owner
 
-        body = ctk.CTkScrollableFrame(self, fg_color=SURFACE, corner_radius=12,
+        body = ctk.CTkScrollableFrame(self, fg_color=SURFACE, corner_radius=10,
                                       border_width=1, border_color=BORDER)
         body.pack(fill="both", expand=True, padx=2 * SP, pady=(2 * SP, 0))
         body.grid_columnconfigure(0, weight=1)
@@ -1558,7 +1558,7 @@ class ClientDialog(Panel):
         self.grab_set()
         p = 3 * SP
 
-        body = ctk.CTkFrame(self, fg_color=SURFACE, corner_radius=12, border_width=1, border_color=BORDER)
+        body = ctk.CTkFrame(self, fg_color=SURFACE, corner_radius=10, border_width=1, border_color=BORDER)
         body.pack(fill="both", expand=True, padx=2 * SP, pady=(2 * SP, 0))
         body.grid_columnconfigure((0, 1), weight=1, uniform="cols")
         ctk.CTkLabel(body, text="Edit client" if editing else "New client", font=font(18, "bold"),
@@ -2783,7 +2783,7 @@ class App(ctk.CTk):
         self.back_btn.pack(side="left", padx=(0, 1.5 * SP))
         self.details_title.pack(side="left")
         self.details_type = ctk.CTkLabel(title, text="", font=font(12, "bold"), text_color=MUTED,
-                                         fg_color=PILL_BG, corner_radius=12, height=26)
+                                         fg_color=PILL_BG, corner_radius=10, height=26)
         self.details_type.pack(side="left", padx=(1.5 * SP, 0))
         head_btns = ctk.CTkFrame(topf, fg_color="transparent")
         head_btns.grid(row=0, column=1, sticky="e")

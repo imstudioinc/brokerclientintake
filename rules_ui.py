@@ -267,7 +267,7 @@ class ResultsPane(_Pane):
             return
         pattern = re.compile(r"\b(" + "|".join(map(re.escape, words)) + r")\w*", re.I) if words else None
         for i, r in enumerate(results):
-            card = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=12, border_width=1, border_color=ui.BORDER)
+            card = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=10, border_width=1, border_color=ui.BORDER)
             card.grid(row=i, column=0, sticky="ew", padx=SP, pady=(0, SP))
             card.grid_columnconfigure(0, weight=1)
             ctk.CTkLabel(card, text=r["heading"] or r["title"], font=ui.font(17, "bold"), text_color=ui.TEXT,

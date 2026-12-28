@@ -36,7 +36,7 @@ class SignInPage(Panel):
         self.bind("<Escape>", lambda e: None)   # a gate: Escape must not skip it
         names = brokers.names(app.cfg)
         last = app.cfg.get("current_broker")
-        body = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=12, border_width=1, border_color=ui.BORDER)
+        body = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=10, border_width=1, border_color=ui.BORDER)
         body.pack(fill="both", expand=True, padx=2 * ui.SP, pady=2 * ui.SP)
         body.grid_columnconfigure(0, weight=1)
         p = 3 * ui.SP
@@ -111,7 +111,7 @@ class ProfilePage(Panel):
             _hide_back(self)
             self.bind("<Escape>", lambda e: None)   # the first-run gate: Escape must not skip it
         profile = dict(brokers.profiles(app.cfg).get(name) or {}) if editing else self.starting_values(app)
-        body = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=12, border_width=1, border_color=ui.BORDER)
+        body = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=10, border_width=1, border_color=ui.BORDER)
         body.pack(fill="both", expand=True, padx=2 * ui.SP, pady=(2 * ui.SP, 0))
         body.grid_columnconfigure((0, 1, 2), weight=1, uniform="cols")
         p = 2 * ui.SP

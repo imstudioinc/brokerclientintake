@@ -61,7 +61,7 @@ class HouseholdPage(Panel):
 
     def _card(self, row, title, hint=""):
         ui = self.ui
-        card = ctk.CTkFrame(self.body, fg_color=ui.SURFACE, corner_radius=12, border_width=1, border_color=ui.BORDER)
+        card = ctk.CTkFrame(self.body, fg_color=ui.SURFACE, corner_radius=10, border_width=1, border_color=ui.BORDER)
         card.grid(row=row, column=0, sticky="ew", padx=ui.SP, pady=(0, ui.SP))
         ctk.CTkLabel(card, text=title, font=ui.font(16, "bold"), text_color=ui.TEXT, anchor="w") \
             .grid(row=0, column=0, columnspan=6, sticky="w", padx=2 * ui.SP, pady=(ui.SP + 2, 0))

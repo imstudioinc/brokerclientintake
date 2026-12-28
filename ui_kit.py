@@ -310,7 +310,7 @@ class SectionNav(ctk.CTkScrollableFrame):
     SELECTED = ("#E8F0FE", "#1F2D45")
 
     def __init__(self, parent, ui, command, width=270):
-        super().__init__(parent, fg_color=ui.SURFACE, corner_radius=12, border_width=1, border_color=ui.BORDER,
+        super().__init__(parent, fg_color=ui.SURFACE, corner_radius=10, border_width=1, border_color=ui.BORDER,
                          width=width)
         self.ui, self.command = ui, command
         self.rows, self.current = {}, None
@@ -363,3 +363,48 @@ class SectionNav(ctk.CTkScrollableFrame):
         r = self.rows.get(key)
         if r:
             r["frame"].grid() if visible else r["frame"].grid_remove()
+
+
+class VTabs(ctk.CTkFrame):
+    """A vertical list of pages down the left side (one open at a time). Same calls as Segmented:
+    configure(values=...), set(name), get(), command(name) when the user clicks one."""
+
+    def __init__(self, parent, values=(), command=None, width=190, **_ignored):
+        import sys
+        app = parent.winfo_toplevel()
+        self.ui = ui = sys.modules[type(app).__module__]
+        super().__init__(parent, fg_color=ui.SURFACE, corner_radius=10, border_width=1, border_color=ui.BORDER, width=width)
+        self.command, self.value, self.buttons = command, "", {}
+        self.grid_propagate(False) if False else None
+        self.configure(values=values)
+
+    def configure(self, **kw):
+        values = kw.pop("values", None)
+        if values is not None:
+            for b in self.buttons.values():
+                b.destroy()
+            self.buttons = {}
+            for name in values:
+                b = ctk.CTkButton(self, text=name, height=38, anchor="w", corner_radius=8, font=self.ui.font(14, "bold"),
+                                  fg_color="transparent", hover_color=self.ui.SURFACE_ALT, text_color=self.ui.MUTED,
+                                  command=lambda n=name: self.pick(n))
+                b.pack(fill="x", padx=self.ui.SP, pady=(self.ui.SP / 2, 0))
+                self.buttons[name] = b
+            ctk.CTkFrame(self, fg_color="transparent", height=self.ui.SP / 2).pack()
+            self.value = ""
+        if kw:
+            super().configure(**kw)
+
+    def pick(self, name):
+        self.set(name)
+        if self.command:
+            self.command(name)
+
+    def set(self, value):
+        self.value = value
+        for n, b in self.buttons.items():
+            on = n == value
+            b.configure(fg_color=self.ui.SELECTED if on else "transparent", text_color=self.ui.ACCENT if on else self.ui.MUTED)
+
+    def get(self):
+        return self.value

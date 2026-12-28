@@ -41,7 +41,7 @@ def _kind(app, folder):
 
 
 def _card(parent, ui, row, title=None, column=0, pady=(0, 2 * 8)):
-    card = ctk.CTkFrame(parent, fg_color=ui.SURFACE, corner_radius=12, border_width=1, border_color=ui.BORDER)
+    card = ctk.CTkFrame(parent, fg_color=ui.SURFACE, corner_radius=10, border_width=1, border_color=ui.BORDER)
     card.grid(row=row, column=column, sticky="new", padx=ui.SP, pady=pady)
     card.grid_columnconfigure(0, weight=1)
     if title:
@@ -67,7 +67,7 @@ class PropertyDetailsPage(Panel):
         self.grid_columnconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight=1)
 
-        top = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=12, border_width=1, border_color=ui.BORDER)
+        top = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=10, border_width=1, border_color=ui.BORDER)
         top.grid(row=0, column=0, sticky="ew", padx=ui.SP, pady=(0, ui.SP))
         top.grid_columnconfigure(1, weight=1)
         ctk.CTkLabel(top, text=getattr(self.risk, "PICK_LABEL", "What is being insured"), font=ui.font(13, "bold"), text_color=ui.TEXT) \
@@ -220,7 +220,7 @@ class PropertyDetailsPage(Panel):
 
     def _add_section(self, key, title, **extra):
         ui = self.ui
-        box = ctk.CTkFrame(self.body, fg_color=ui.SURFACE, corner_radius=12, border_width=1, border_color=ui.BORDER)
+        box = ctk.CTkFrame(self.body, fg_color=ui.SURFACE, corner_radius=10, border_width=1, border_color=ui.BORDER)
         box.grid_columnconfigure((0, 1), weight=1, uniform="cell")
         self.sections[key] = {"box": box, "title": title, "built": False, **extra}
         self.nav.add(key, title, *self.progress(key))

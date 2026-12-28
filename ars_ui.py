@@ -35,13 +35,14 @@ class ArsEntryPage(Panel):
         self.app, self.folder = app, Path(folder)
         ui = self.ui = sys.modules[type(app).__module__]
         self.title(f"ARS entry - {self.folder.name}")
-        self.grid_columnconfigure(0, weight=1)
+        self.grid_columnconfigure(0, weight=0, minsize=210)
+        self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(3, weight=1)
         self.text, self.data, self.tab_names, self.body = "", {}, {}, None
 
         # ----- top bar: which DASH, which MVR, and the one main action
         top = ctk.CTkFrame(self, fg_color="transparent")
-        top.grid(row=0, column=0, sticky="ew", padx=ui.SP, pady=(0, ui.SP))
+        top.grid(row=0, column=0, columnspan=2, sticky="ew", padx=ui.SP, pady=(0, ui.SP))
         found = review.find_docs(self.folder)
         self.dashes, self.mvrs = found["dash"], found["mvr"]
         self.hh = household.load(self.folder)                  # one folder, several people: one driver at a time
@@ -69,13 +70,10 @@ class ArsEntryPage(Panel):
         self.copy_all.pack(side="right")
 
         # ----- tabs (filled when the documents are read) and a one-line hint
-        self.tab_bar = ui_kit.Segmented(
-            self, values=["Reading…"], height=38, font=ui.font(14, "bold"), selected_color=TAB_ON,
-            selected_hover_color=TAB_ON, unselected_color=ui.SURFACE_ALT, unselected_hover_color=ui.BORDER,
-            text_color=ui.TEXT, command=self.draw_tab)
-        self.tab_bar.grid(row=1, column=0, sticky="w", padx=ui.SP, pady=(0, ui.SP))
+        self.tab_bar = ui_kit.VTabs(self, values=["Reading…"], command=self.draw_tab)
+        self.tab_bar.grid(row=3, column=0, sticky="nw", padx=(ui.SP, 0), pady=(0, ui.SP))
         self.hint = ctk.CTkLabel(self, text="", font=ui.font(12), text_color=ui.MUTED, anchor="w", justify="left")
-        self.hint.grid(row=2, column=0, sticky="ew", padx=ui.SP * 1.5, pady=(0, ui.SP))
+        self.hint.grid(row=2, column=0, columnspan=2, sticky="ew", padx=ui.SP * 1.5, pady=(0, ui.SP))
         self.bind("<Escape>", lambda e: self.destroy())
         self.load()
 
@@ -84,7 +82,7 @@ class ArsEntryPage(Panel):
         if self.body is not None:
             self.body.destroy()
         self.body = ctk.CTkScrollableFrame(self, fg_color="transparent")
-        self.body.grid(row=3, column=0, sticky="nsew")
+        self.body.grid(row=3, column=1, sticky="nsew")
         self.body.grid_columnconfigure(0, weight=1)
 
     def _message(self, text, color=None):
@@ -194,7 +192,7 @@ class ArsEntryPage(Panel):
 
     def _card(self, row, parent=None):
         ui = self.ui
-        card = ctk.CTkFrame(parent or self.body, fg_color=ui.SURFACE, corner_radius=12, border_width=1,
+        card = ctk.CTkFrame(parent or self.body, fg_color=ui.SURFACE, corner_radius=10, border_width=1,
                             border_color=ui.BORDER)
         card.grid(row=row, column=0, sticky="ew", padx=ui.SP, pady=(0, ui.SP * 1.5))
         card.grid_columnconfigure((0, 1), weight=1, uniform="cell")

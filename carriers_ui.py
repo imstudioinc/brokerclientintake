@@ -61,7 +61,7 @@ def contact_rows(parent, app, lines, row=0):
 
 def _card(parent, app, title, row, column=0, columnspan=1):
     ui = _ui(app)
-    card = ctk.CTkFrame(parent, fg_color=ui.SURFACE, corner_radius=12, border_width=1, border_color=ui.BORDER)
+    card = ctk.CTkFrame(parent, fg_color=ui.SURFACE, corner_radius=10, border_width=1, border_color=ui.BORDER)
     card.grid(row=row, column=column, columnspan=columnspan, sticky="new", padx=ui.SP, pady=(0, 2 * ui.SP))
     card.grid_columnconfigure(0, weight=1)
     ctk.CTkLabel(card, text=title.upper(), font=ui.font(11, "bold"), text_color=ui.MUTED, anchor="w") \
@@ -233,7 +233,7 @@ class UwCallPage(Panel):
         self.grid_rowconfigure(0, weight=1)
 
         # ---- left: log a call ----
-        form = ctk.CTkScrollableFrame(self, fg_color=ui.SURFACE, corner_radius=12, border_width=1,
+        form = ctk.CTkScrollableFrame(self, fg_color=ui.SURFACE, corner_radius=10, border_width=1,
                                       border_color=ui.BORDER)
         form.grid(row=0, column=0, sticky="nsew", padx=(0, ui.SP))
         form.grid_columnconfigure((0, 1), weight=1, uniform="f")

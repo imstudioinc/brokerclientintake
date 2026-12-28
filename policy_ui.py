@@ -205,7 +205,7 @@ class AcceptQuotePage(Panel):
         self.q = None
         p = 2 * ui.SP
 
-        card = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=12, border_width=1, border_color=ui.BORDER)
+        card = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=10, border_width=1, border_color=ui.BORDER)
         card.pack(fill="x")
         card.grid_columnconfigure((0, 1), weight=1, uniform="f")
         ctk.CTkLabel(card, text="Save the policy to the Tracker", font=ui.font(18, "bold"), text_color=ui.TEXT) \

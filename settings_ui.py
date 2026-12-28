@@ -28,7 +28,7 @@ def _card(parent, ui, title=None, row=0):
     if title:
         ctk.CTkLabel(parent, text=title.upper(), font=ui.font(12, "bold"), text_color=ui.MUTED, anchor="w") \
             .grid(row=row, column=0, sticky="w", padx=ui.SP, pady=(2 * ui.SP, ui.SP / 2))
-    card = ctk.CTkFrame(parent, fg_color=ui.SURFACE, corner_radius=12, border_width=1, border_color=ui.BORDER)
+    card = ctk.CTkFrame(parent, fg_color=ui.SURFACE, corner_radius=10, border_width=1, border_color=ui.BORDER)
     card.grid(row=row + 1, column=0, sticky="ew", padx=ui.SP)
     card.grid_columnconfigure(0, weight=1, minsize=560)
     return card
@@ -297,7 +297,7 @@ class SetupGuidePage(Panel):
                      font=ui.font(14), text_color=ui.MUTED, anchor="w") \
             .grid(row=1, column=0, sticky="w", padx=ui.SP, pady=(2, 2 * ui.SP))
         for i, (key, title, help_text, done, button) in enumerate(steps):
-            card = ctk.CTkFrame(self.page, fg_color=ui.SURFACE, corner_radius=12, border_width=1, border_color=ui.BORDER)
+            card = ctk.CTkFrame(self.page, fg_color=ui.SURFACE, corner_radius=10, border_width=1, border_color=ui.BORDER)
             card.grid(row=2 + i, column=0, sticky="ew", padx=ui.SP, pady=(0, ui.SP))
             card.grid_columnconfigure(1, weight=1, minsize=480)
             badge = ctk.CTkFrame(card, width=36, height=36, corner_radius=18,
@@ -321,7 +321,7 @@ class SetupGuidePage(Panel):
                                            text_color=ui.TEXT, hover_color=ui.SURFACE_ALT)
                 ctk.CTkButton(card, text=button, width=170, height=38, font=ui.font(13, "bold"),
                               command=lambda k=key: self.do(k), **kw).grid(row=0, column=2, rowspan=2, padx=2 * ui.SP)
-        tips = ctk.CTkFrame(self.page, fg_color=ui.SURFACE, corner_radius=12, border_width=1, border_color=ui.BORDER)
+        tips = ctk.CTkFrame(self.page, fg_color=ui.SURFACE, corner_radius=10, border_width=1, border_color=ui.BORDER)
         tips.grid(row=2 + len(steps), column=0, sticky="ew", padx=ui.SP, pady=(ui.SP, 0))
         ctk.CTkLabel(tips, text="HOW THE APP WORKS", font=ui.font(12, "bold"), text_color=ui.MUTED, anchor="w") \
             .grid(row=0, column=0, sticky="w", padx=2 * ui.SP, pady=(2 * ui.SP, ui.SP / 2))

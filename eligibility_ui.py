@@ -59,7 +59,7 @@ class EligibilityDialog(Panel):
         self.grid_rowconfigure(0, weight=1)
 
         # ---------- left: documents, client summary, facts ----------
-        left = ctk.CTkScrollableFrame(self, fg_color=ui.SURFACE, corner_radius=12, border_width=1,
+        left = ctk.CTkScrollableFrame(self, fg_color=ui.SURFACE, corner_radius=10, border_width=1,
                                       border_color=ui.BORDER, width=300)
         left.grid(row=0, column=0, sticky="nsew", padx=(16, 8), pady=(16, 0))
         left.grid_columnconfigure(0, weight=1)
@@ -353,7 +353,7 @@ class EligibilityDialog(Panel):
             head, color, bg = "Check a few things with the client", CAUTION, CAUTION_BG
         else:
             head, color, bg = "Looks good", ui.SUCCESS, GOOD_BG
-        card = ctk.CTkFrame(self.checks_box, fg_color=bg, corner_radius=12)
+        card = ctk.CTkFrame(self.checks_box, fg_color=bg, corner_radius=10)
         card.grid(row=0, column=0, sticky="ew", pady=(0, 5))
         card.grid_columnconfigure(0, weight=1)
         self._text(card, 0, head, color, 18, True, pad=(14, 2))
