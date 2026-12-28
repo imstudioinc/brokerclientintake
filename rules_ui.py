@@ -30,7 +30,7 @@ TABS = [("Search", "", "", ""),
          "Who accepts Uber, Lyft, Turo and delivery apps - and what to add to the policy"),
         ("Billing by company", "billing", "Billing and payment policy - by insurer",
          "Monthly payments, down payment, NSF fee and agency bill for every insurer")]
-TAB_ON = ("#FFFFFF", "#44566B")          # the open tab: clearly lighter than the others
+TAB_ON = ("#2563EB", "#3B82F6")          # the open tab: the one blue
 SELECTED = ("#E8F0FE", "#1F2D45")       # the open row / item
 
 

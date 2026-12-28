@@ -302,10 +302,10 @@ class Counter(ctk.CTkFrame):
         super().__init__(parent, fg_color=ui.SURFACE, corner_radius=10, border_width=2, border_color=ui.SURFACE,
                          cursor="hand2")
         self.ui = ui
-        self.number = ctk.CTkLabel(self, text="–", font=ui.font(28, "bold"), text_color=color, cursor="hand2")
-        self.number.pack(anchor="w", padx=16, pady=(10, 0))
-        self.label = ctk.CTkLabel(self, text=label, font=ui.font(13), text_color=ui.MUTED, cursor="hand2")
-        self.label.pack(anchor="w", padx=16, pady=(0, 10))
+        self.label = ctk.CTkLabel(self, text=label, font=ui.font(14), text_color=ui.TEXT, cursor="hand2")
+        self.label.pack(side="left", padx=(14, 0), pady=12)
+        self.number = ctk.CTkLabel(self, text="–", font=ui.font(20, "bold"), text_color=color, cursor="hand2")
+        self.number.pack(side="right", padx=14, pady=8)
         for w in (self, self.number, self.label):
             w.bind("<Button-1>", lambda e: command())
 
@@ -615,29 +615,34 @@ class TrackerView(ctk.CTkFrame):
 
         # Counters double as filters for the To do list
         self.view = "all"
-        row = ctk.CTkFrame(self, fg_color="transparent")
-        row.pack(fill="x", padx=0, pady=(12, 0))
+        body = ctk.CTkFrame(self, fg_color="transparent")
+        body.pack(fill="both", expand=True, pady=(12, 0))
+        body.grid_columnconfigure(1, weight=1)
+        body.grid_rowconfigure(0, weight=1)
+        row = ctk.CTkFrame(body, fg_color="transparent", width=230)      # filter rail on the left
+        row.grid(row=0, column=0, sticky="nsw", padx=(0, 12))
+        ctk.CTkLabel(row, text="SHOW", font=ui.font(11, "bold"), text_color=ui.MUTED).pack(anchor="w", padx=4, pady=(0, 4))
         self.counters = {}
         for key, label, color in (("now", "Due now", ui.DANGER), ("soon", "Next 14 days", WARN),
                                   ("Renewal", "Renewals", ui.TEXT), ("Quote", "Quotes waiting", ui.TEXT),
                                   ("all", "Everything", ui.MUTED)):
             c = Counter(row, ui, label, color, lambda k=key: self.set_view(k))
-            c.pack(side="left", padx=(0, 10))
+            c.pack(fill="x", pady=(0, 6))
             self.counters[key] = c
 
-        self.tabs = ctk.CTkTabview(self, fg_color=ui.SURFACE, segmented_button_selected_color=ui.SELECTED,
+        self.tabs = ctk.CTkTabview(body, fg_color=ui.SURFACE, segmented_button_selected_color=ui.SELECTED,
                                    segmented_button_selected_hover_color=ui.SELECTED,
                                    segmented_button_fg_color=ui.SURFACE_ALT,
                                    segmented_button_unselected_color=ui.SURFACE_ALT,
                                    segmented_button_unselected_hover_color=ui.BORDER,
                                    text_color=ui.TEXT, corner_radius=12)
-        self.tabs.pack(fill="both", expand=True, padx=0, pady=(14, 0))
+        self.tabs.grid(row=0, column=1, sticky="nsew")
         self.tabs._segmented_button.configure(font=ui.font(13), height=34)
 
         # --- To do (grouped: due now / next 14 days / later)
         t = self.tabs.add("To do")
         frame, self.todo = make_table(t, ui, [("when", "When"), ("client", "Client"), ("kind", "Type"), ("what", "What to do")],
-                                      widths={"when": 150, "client": 200, "kind": 130, "what": 600}, height=14,
+                                      widths={"when": 120, "client": 170, "kind": 120, "what": 380}, height=14,
                                       tree_col=True)
         self.todo.bind("<Double-1>", lambda e: self.edit_todo())
         self._bar(t, [("+ Add to-do", self.add_todo, True), ("Edit", self.edit_todo, False),

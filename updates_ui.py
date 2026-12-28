@@ -31,54 +31,58 @@ class UpdatesPage(Panel):
         self.configure(fg_color="transparent")
         self.filter = tk.StringVar(value="New")
         self.busy = False
-        self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(2, weight=1)
+        self.grid_columnconfigure(0, weight=0, minsize=320)       # left: where the emails come from
+        self.grid_columnconfigure(1, weight=1)                    # right: what was learned
+        self.grid_rowconfigure(1, weight=1)
         SP = ui.SP
 
-        # ---- sources ----
-        src = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=10)
-        src.grid(row=0, column=0, sticky="ew", padx=SP, pady=(0, SP))
-        src.grid_columnconfigure(1, weight=1)
+        # ---- sources (left panel) ----
+        src = ctk.CTkFrame(self, fg_color=ui.SURFACE, corner_radius=10, border_width=1, border_color=ui.BORDER)
+        src.grid(row=0, column=0, rowspan=3, sticky="new", padx=(SP, SP), pady=(0, SP))
+        src.grid_columnconfigure(0, weight=1)
+        ctk.CTkLabel(src, text="Sources", font=ui.font(16, "bold"), text_color=ui.TEXT, anchor="w") \
+            .grid(row=0, column=0, columnspan=2, sticky="w", padx=2 * SP, pady=(2 * SP, 0))
         ctk.CTkLabel(src, text="Learned from your own emails, on this computer only. Read-only: nothing is moved, "
-                               "deleted or sent, and nobody else's mailbox is opened.", font=ui.font(13), text_color=ui.MUTED,
-                     justify="left", anchor="w", wraplength=760).grid(row=0, column=0, columnspan=4, sticky="w",
-                                                                      padx=2 * SP, pady=(1.5 * SP, SP / 2))
+                               "deleted or sent, and nobody else's mailbox is opened.", font=ui.font(12), text_color=ui.MUTED,
+                     justify="left", anchor="w", wraplength=270).grid(row=1, column=0, columnspan=2, sticky="w",
+                                                                      padx=2 * SP, pady=(SP / 2, SP))
         ctk.CTkLabel(src, text="Outlook folder", font=ui.font(13, "bold"), text_color=ui.TEXT).grid(
-            row=1, column=0, sticky="w", padx=(2 * SP, SP), pady=SP / 2)
-        self.folder_label = ctk.CTkLabel(src, text="", font=ui.font(13), text_color=ui.TEXT, anchor="w")
-        self.folder_label.grid(row=1, column=1, sticky="w")
-        self.folder_menu = ctk.CTkOptionMenu(src, values=["…"], width=250, height=34, font=ui.font(13),
+            row=2, column=0, columnspan=2, sticky="w", padx=2 * SP)
+        self.folder_label = ctk.CTkLabel(src, text="", font=ui.font(13), text_color=ui.TEXT, anchor="w", wraplength=170,
+                                         justify="left")
+        self.folder_label.grid(row=3, column=0, sticky="w", padx=(2 * SP, 0))
+        self.folder_menu = ctk.CTkOptionMenu(src, values=["…"], width=270, height=34, font=ui.font(13),
                                              command=self.pick_folder)
-        self.find_btn = app.secondary_button(src, "Choose…", self.find_folders, width=100)
-        self.find_btn.grid(row=1, column=3, padx=(SP, 2 * SP))
+        self.find_btn = app.secondary_button(src, "Choose…", self.find_folders, width=84)
+        self.find_btn.grid(row=3, column=1, padx=(SP, 2 * SP), pady=(0, SP))
         ctk.CTkLabel(src, text="Saved emails folder", font=ui.font(13, "bold"), text_color=ui.TEXT).grid(
-            row=2, column=0, sticky="w", padx=(2 * SP, SP), pady=SP / 2)
-        self.files_label = ctk.CTkLabel(src, text="", font=ui.font(13), text_color=ui.TEXT, anchor="w")
-        self.files_label.grid(row=2, column=1, sticky="w")
-        app.secondary_button(src, "Choose…", self.pick_files_dir, width=100).grid(row=2, column=3, padx=(SP, 2 * SP))
+            row=5, column=0, columnspan=2, sticky="w", padx=2 * SP)
+        self.files_label = ctk.CTkLabel(src, text="", font=ui.font(13), text_color=ui.TEXT, anchor="w", wraplength=170,
+                                        justify="left")
+        self.files_label.grid(row=6, column=0, sticky="w", padx=(2 * SP, 0))
+        app.secondary_button(src, "Choose…", self.pick_files_dir, width=84).grid(row=6, column=1, padx=(SP, 2 * SP), pady=(0, SP))
         bottom = ctk.CTkFrame(src, fg_color="transparent")
-        bottom.grid(row=3, column=0, columnspan=4, sticky="ew", padx=2 * SP, pady=(SP / 2, 1.5 * SP))
-        self.auto = ctk.CTkSwitch(bottom, text="Read by itself while the app is open", font=ui.font(13),
-                                  command=self.save_auto)
-        self.auto.pack(side="left")
+        bottom.grid(row=7, column=0, columnspan=2, sticky="ew", padx=2 * SP, pady=(SP / 2, 2 * SP))
+        self.auto = ctk.CTkSwitch(bottom, text="Read by itself", font=ui.font(13), command=self.save_auto)
+        self.auto.pack(anchor="w")
         if app.cfg.get("updates_auto", True):
             self.auto.select()
-        self.read_btn = ctk.CTkButton(bottom, text="Read now", width=120, height=38, corner_radius=8, font=ui.font(14, "bold"),
+        self.status = ctk.CTkLabel(bottom, text="", font=ui.font(12), text_color=ui.MUTED, anchor="w")
+        self.status.pack(anchor="w", pady=(SP / 2, SP / 2))
+        self.read_btn = ctk.CTkButton(bottom, text="Read now", height=38, corner_radius=8, font=ui.font(14, "bold"),
                                       fg_color=ui.PRIMARY, hover_color=ui.PRIMARY_HOVER, command=self.read_now)
-        self.read_btn.pack(side="right")
-        self.status = ctk.CTkLabel(bottom, text="", font=ui.font(13), text_color=ui.MUTED)
-        self.status.pack(side="right", padx=SP * 1.5)
+        self.read_btn.pack(fill="x")
 
         # ---- filters ----
         bar = ctk.CTkFrame(self, fg_color="transparent")
-        bar.grid(row=1, column=0, sticky="ew", padx=SP, pady=(0, SP / 2))
+        bar.grid(row=0, column=1, sticky="new", padx=SP, pady=(0, SP / 2))
         self.chips = ui_kit.Chips(bar, values=FILTERS, variable=self.filter, command=lambda _: self.draw())
         self.chips.pack(side="left")
         app.secondary_button(bar, "Paste an email", self.toggle_paste, width=130).pack(side="right")
 
         # ---- list ----
         self.listing = ctk.CTkScrollableFrame(self, fg_color="transparent")
-        self.listing.grid(row=2, column=0, sticky="nsew")
+        self.listing.grid(row=1, column=1, sticky="nsew")
         self.listing.grid_columnconfigure(0, weight=1)
         self.paste_box = None
         self.refresh_sources()
@@ -115,7 +119,7 @@ class UpdatesPage(Panel):
             return
         self.folder_menu.configure(values=folders)
         self.folder_menu.set(self.app.cfg.get("updates_folder") or folders[0])
-        self.folder_menu.grid(row=1, column=2, padx=self.ui.SP)
+        self.folder_menu.grid(row=4, column=0, columnspan=2, padx=self.ui.SP * 2, pady=(0, self.ui.SP))
 
     def pick_folder(self, value):
         config.update(self.app.cfg, updates_folder=value)
@@ -220,12 +224,12 @@ class UpdatesPage(Panel):
         tags = "  ·  ".join(filter(None, [when, ", ".join(item.get("carriers", [])), ", ".join(item.get("topics", []))]))
         ctk.CTkLabel(top, text="   " + tags, font=ui.font(13), text_color=ui.MUTED).pack(side="left")
         ctk.CTkLabel(card, text=item["subject"], font=ui.font(16, "bold"), text_color=ui.TEXT, anchor="w", justify="left",
-                     wraplength=760).grid(row=1, column=0, sticky="w", padx=2 * SP, pady=(SP / 2, 0))
+                     wraplength=520).grid(row=1, column=0, sticky="w", padx=2 * SP, pady=(SP / 2, 0))
         if item.get("effective"):
             ctk.CTkLabel(card, text=f"Effective {item['effective']}", font=ui.font(13, "bold"), text_color=ui.WARN,
                          anchor="w").grid(row=2, column=0, sticky="w", padx=2 * SP)
         ctk.CTkLabel(card, text=item.get("summary", ""), font=ui.font(14), text_color=ui.TEXT, anchor="w", justify="left",
-                     wraplength=760).grid(row=3, column=0, sticky="w", padx=2 * SP, pady=(2, SP))
+                     wraplength=520).grid(row=3, column=0, sticky="w", padx=2 * SP, pady=(2, SP))
         btns = ctk.CTkFrame(card, fg_color="transparent")
         btns.grid(row=4, column=0, sticky="w", padx=2 * SP, pady=(0, 1.5 * SP))
         done = item.get("reviewed")
